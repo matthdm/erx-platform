@@ -1,0 +1,217 @@
+# ── eRx Platform — Podman Compose ────────────────────────────────────────────
+#
+# 13 containers: MongoDB, nginx, gateway, orchestrator, 9 MCP domain servers.
+# All Python services share a single image (erx-platform:latest).
+# Build once:  podman build -t erx-platform:latest .
+# Start all:   podman-compose -f infra/podman-compose.yml up -d
+#
+# Port map:
+#   8000  gateway        (FastAPI + HTMX UI)
+#   8101  mcp-patient
+#   8102  mcp-provider
+#   8103  mcp-prescriber
+#   8104  mcp-orders
+#   8105  mcp-drug
+#   8106  mcp-sig
+#   8107  mcp-pharmacy
+#   8108  mcp-eligibility
+#   8109  mcp-prior-auth
+#   27017 mongodb        (internal only)
+#   80/443 nginx         (reverse proxy, TLS termination)
+
+version: "3.9"
+
+# ── Shared config fragments ───────────────────────────────────────────────────
+x-agent-defaults: &agent-defaults
+  image: erx-platform:latest
+  restart: unless-stopped
+  env_file: ../.env
+  depends_on:
+    mongodb:
+      condition: service_healthy
+  networks:
+    - erx-internal
+
+x-agent-healthcheck: &agent-healthcheck
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost:${PORT:-8100}/health"]
+    interval: 15s
+    timeout: 5s
+    retries: 3
+    start_period: 10s
+
+# ── Services ──────────────────────────────────────────────────────────────────
+services:
+
+  # ── Infrastructure ──────────────────────────────────────────────────────────
+
+  mongodb:
+    image: mongo:7
+    container_name: erx-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-admin}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-changeme}
+      MONGO_INITDB_DATABASE: ${DB_NAME:-erx_platform}
+    volumes:
+      - mongo-data:/data/db
+      - ./mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
+    ports:
+      - "27017:27017"         # expose for local tooling (mongosh, Compass)
+    networks:
+      - erx-internal
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: erx-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/certs:/etc/nginx/certs:ro   # mount TLS certs here
+    depends_on:
+      - gateway
+    networks:
+      - erx-internal
+      - erx-external
+
+  # ── Gateway (FastAPI + HTMX UI) ─────────────────────────────────────────────
+
+  gateway:
+    <<: *agent-defaults
+    container_name: erx-gateway
+    command: uvicorn services.gateway.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: 8000
+      SERVICE_NAME: gateway
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ── Orchestrator ────────────────────────────────────────────────────────────
+
+  orchestrator:
+    <<: *agent-defaults
+    container_name: erx-orchestrator
+    command: python -m orchestrator.main
+    environment:
+      SERVICE_NAME: orchestrator
+    # No public port — communicates via MongoDB Change Streams and internal network
+
+  # ── Domain MCP Servers ──────────────────────────────────────────────────────
+
+  mcp-patient:
+    <<: *agent-defaults
+    container_name: erx-mcp-patient
+    command: python -m agents.patient.server
+    ports:
+      - "8101:8101"
+    environment:
+      PORT: 8101
+      SERVICE_NAME: mcp-patient
+
+  mcp-provider:
+    <<: *agent-defaults
+    container_name: erx-mcp-provider
+    command: python -m agents.provider.server
+    ports:
+      - "8102:8102"
+    environment:
+      PORT: 8102
+      SERVICE_NAME: mcp-provider
+
+  mcp-prescriber:
+    <<: *agent-defaults
+    container_name: erx-mcp-prescriber
+    command: python -m agents.prescriber.server
+    ports:
+      - "8103:8103"
+    environment:
+      PORT: 8103
+      SERVICE_NAME: mcp-prescriber
+
+  mcp-orders:
+    <<: *agent-defaults
+    container_name: erx-mcp-orders
+    command: python -m agents.orders.server
+    ports:
+      - "8104:8104"
+    environment:
+      PORT: 8104
+      SERVICE_NAME: mcp-orders
+
+  mcp-drug:
+    <<: *agent-defaults
+    container_name: erx-mcp-drug
+    command: python -m agents.drug.server
+    ports:
+      - "8105:8105"
+    environment:
+      PORT: 8105
+      SERVICE_NAME: mcp-drug
+
+  mcp-sig:
+    <<: *agent-defaults
+    container_name: erx-mcp-sig
+    command: python -m agents.sig.server
+    ports:
+      - "8106:8106"
+    environment:
+      PORT: 8106
+      SERVICE_NAME: mcp-sig
+
+  mcp-pharmacy:
+    <<: *agent-defaults
+    container_name: erx-mcp-pharmacy
+    command: python -m agents.pharmacy.server
+    ports:
+      - "8107:8107"
+    environment:
+      PORT: 8107
+      SERVICE_NAME: mcp-pharmacy
+
+  mcp-eligibility:
+    <<: *agent-defaults
+    container_name: erx-mcp-eligibility
+    command: python -m agents.eligibility.server
+    ports:
+      - "8108:8108"
+    environment:
+      PORT: 8108
+      SERVICE_NAME: mcp-eligibility
+
+  mcp-prior-auth:
+    <<: *agent-defaults
+    container_name: erx-mcp-prior-auth
+    command: python -m agents.prior_auth.server
+    ports:
+      - "8109:8109"
+    environment:
+      PORT: 8109
+      SERVICE_NAME: mcp-prior-auth
+
+# ── Networks ──────────────────────────────────────────────────────────────────
+networks:
+  erx-internal:
+    driver: bridge
+    internal: true          # no external internet access for internal services
+  erx-external:
+    driver: bridge          # nginx only
+
+# ── Volumes ───────────────────────────────────────────────────────────────────
+volumes:
+  mongo-data:
+    driver: local
