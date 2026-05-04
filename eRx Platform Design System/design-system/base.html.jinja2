@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}eRx Platform{% endblock %}</title>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+  <!-- Design system tokens + components -->
+  <link rel="stylesheet" href="/static/css/tokens.css">
+
+  <!-- HTMX + Alpine -->
+  <script src="https://unpkg.com/htmx.org@2.0.3" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
+
+  {% block head %}{% endblock %}
+</head>
+<body>
+
+{% if flash %}
+<div id="flash-zone" style="position:fixed;top:14px;right:16px;z-index:999;width:320px;">
+  <div class="alert alert-{{ flash.type }}">{{ flash.message }}</div>
+</div>
+<script>setTimeout(()=>{const z=document.getElementById('flash-zone');if(z)z.remove();},4000);</script>
+{% endif %}
+
+<div id="flash-oob"></div>
+
+<!-- ── Shell ──────────────────────────────────────────────────────────── -->
+<div class="shell">
+
+  <!-- ── Sidebar ──────────────────────────────────────────────────────── -->
+  <nav class="sb">
+
+    <!-- Brand -->
+    <div class="sb-brand">
+      <div class="sb-icon">⬡</div>
+      <div>
+        <div class="sb-name">eRx Platform</div>
+        <div class="sb-sub">MCP · LangGraph · MongoDB</div>
+      </div>
+    </div>
+
+    <!-- Main nav -->
+    <div class="sb-section">
+      <div class="sb-label">Main</div>
+      <a href="/dashboard" class="nav {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-ico">⬡</span>
+        <span class="nav-lbl">Dashboard</span>
+        {% if queue_count %}<span class="nav-badge">{{ queue_count }}</span>{% endif %}
+      </a>
+      <a href="/orders" class="nav {% if active_page == 'orders' %}active{% endif %}">
+        <span class="nav-ico">◈</span>
+        <span class="nav-lbl">Orders</span>
+      </a>
+      <a href="/agents" class="nav {% if active_page == 'agents' %}active{% endif %}">
+        <span class="nav-ico">◎</span>
+        <span class="nav-lbl">Agent Monitor</span>
+      </a>
+      <a href="/logs" class="nav {% if active_page == 'logs' %}active{% endif %}">
+        <span class="nav-ico">≡</span>
+        <span class="nav-lbl">Log Viewer</span>
+      </a>
+    </div>
+
+    <!-- Domains nav -->
+    <div class="sb-section">
+      <div class="sb-label">Domains</div>
+      <a href="/domain/patient" class="nav {% if active_page == 'patient' %}active{% endif %}">
+        <span class="nav-ico">◉</span>
+        <span class="nav-lbl">Patient</span>
+      </a>
+      <a href="/domain/provider" class="nav {% if active_page == 'provider' %}active{% endif %}">
+        <span class="nav-ico">⬟</span>
+        <span class="nav-lbl">Provider</span>
+      </a>
+      <a href="/domain/prescriber" class="nav {% if active_page == 'prescriber' %}active{% endif %}">
+        <span class="nav-ico">◆</span>
+        <span class="nav-lbl">Prescriber</span>
+      </a>
+      <a href="/orders/detail" class="nav {% if active_page == 'order_detail' %}active{% endif %}">
+        <span class="nav-ico">◇</span>
+        <span class="nav-lbl">Order Detail</span>
+      </a>
+      <a href="/domain/drug" class="nav {% if active_page == 'drug' %}active{% endif %}">
+        <span class="nav-ico">⬢</span>
+        <span class="nav-lbl">Drug &amp; Interactions</span>
+        {% if drug_alerts %}<span class="nav-badge red">{{ drug_alerts }}</span>{% endif %}
+      </a>
+      <a href="/domain/sig" class="nav {% if active_page == 'sig' %}active{% endif %}">
+        <span class="nav-ico">≈</span>
+        <span class="nav-lbl">Sig Parser</span>
+      </a>
+      <a href="/domain/pharmacy" class="nav {% if active_page == 'pharmacy' %}active{% endif %}">
+        <span class="nav-ico">⊕</span>
+        <span class="nav-lbl">Pharmacy</span>
+      </a>
+      <a href="/domain/eligibility" class="nav {% if active_page == 'eligibility' %}active{% endif %}">
+        <span class="nav-ico">◑</span>
+        <span class="nav-lbl">Eligibility</span>
+      </a>
+      <a href="/domain/prior-auth" class="nav {% if active_page == 'prior_auth' %}active{% endif %}">
+        <span class="nav-ico">◧</span>
+        <span class="nav-lbl">Prior Auth</span>
+        {% if pa_count %}<span class="nav-badge amber">{{ pa_count }}</span>{% endif %}
+      </a>
+    </div>
+
+    <!-- Footer -->
+    <div class="sb-footer">
+      <a href="/settings" class="nav" style="color:var(--t3)">
+        <span class="nav-ico">⚙</span>
+        <span class="nav-lbl">Settings</span>
+      </a>
+      {% if current_user %}
+      <div style="padding:6px 10px 4px;font-size:10px;color:var(--t3);display:flex;align-items:center;justify-content:space-between;">
+        <span>{{ current_user }}</span>
+        <a href="/logout" style="color:var(--t3);font-size:10px;text-decoration:none;">Logout</a>
+      </div>
+      {% endif %}
+      <div style="padding:4px 10px 6px;font-size:9px;color:var(--t4);display:flex;align-items:center;gap:6px;">
+        Orchestrator
+        <div class="dot dot-g" style="display:inline-block"></div>
+        Online
+        &nbsp;·&nbsp;
+        MongoDB
+        <div class="dot dot-g" style="display:inline-block"></div>
+        Connected
+      </div>
+    </div>
+
+  </nav><!-- /sb -->
+
+  <!-- ── Main column ──────────────────────────────────────────────────── -->
+  <div class="main">
+
+    <!-- Topbar -->
+    <div class="top">
+      <div class="top-title-wrap">
+        <div class="top-title">{% block page_title %}eRx Platform{% endblock %}</div>
+        <div class="top-sub">{% block page_sub %}{% endblock %}</div>
+      </div>
+
+      <!-- Live status -->
+      <div style="display:flex;align-items:center;gap:6px">
+        <div class="dot dot-g pulse"></div>
+        <span style="font-size:10px;color:var(--t3)">LangGraph live</span>
+      </div>
+
+      <!-- Topbar actions slot -->
+      <div style="display:flex;gap:8px;align-items:center">
+        {% block topbar_actions %}
+        <button class="btn btn-primary" hx-get="/orders/new" hx-target="#modal" hx-swap="innerHTML">+ New eRx</button>
+        {% endblock %}
+      </div>
+    </div><!-- /top -->
+
+    <!-- HTMX loading indicator -->
+    <div class="htmx-indicator" id="global-loading"
+         style="height:2px;background:var(--orange);position:relative;margin-top:-1px;flex-shrink:0;"></div>
+
+    <!-- Content -->
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+
+  </div><!-- /main -->
+
+</div><!-- /shell -->
+
+<!-- Modal target (for HTMX-loaded overlays) -->
+<div id="modal"></div>
+
+</body>
+</html>

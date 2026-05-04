@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eRx Platform — UI Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0C0F1A; color: #F1F3FA;
+               font-family: 'Inter', 'Optum Sans', system-ui, sans-serif;
+               font-size: 13px; line-height: 1.5; overflow: hidden; }
+  @keyframes erx-pulse   { 0%,100%{opacity:1} 50%{opacity:.35} }
+  @keyframes erx-slidein { from{transform:translateY(8px);opacity:0} to{transform:translateY(0);opacity:1} }
+  @keyframes erx-spin    { to{transform:rotate(360deg)} }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: #2E3452; border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: #505878; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="Sidebar.jsx"></script>
+<script type="text/babel" src="Topbar.jsx"></script>
+<script type="text/babel" src="Dashboard.jsx"></script>
+<script type="text/babel" src="AgentMonitor.jsx"></script>
+<script type="text/babel" src="OrdersTable.jsx"></script>
+<script type="text/babel" src="PriorAuth.jsx"></script>
+<script type="text/babel" src="LogViewer.jsx"></script>
+<script type="text/babel" src="DomainViews.jsx"></script>
+
+<script type="text/babel">
+
+// OrderDetail — inline order detail page
+function OrderDetail({ onNavigate }) {
+  const pipelineSteps = [
+    { label: '✓ Patient',  state: 'done' },
+    { label: '✓ Provider', state: 'done' },
+    { label: '✓ Drug',     state: 'done' },
+    { label: '✓ Elig.',    state: 'done' },
+    { label: '⟳ PA',       state: 'active' },
+    { label: 'Pharmacy',   state: 'pending' },
+  ];
+  const stepStyles = {
+    done:    { background: 'rgba(0,168,107,.12)', borderColor: 'rgba(0,168,107,.3)', color: '#2ecc71' },
+    active:  { background: 'rgba(255,97,43,.12)',  borderColor: 'rgba(255,97,43,.4)',  color: '#FF612B', animation: 'erx-pulse 2s ease-in-out infinite' },
+    pending: { background: '#141826', borderColor: 'rgba(255,255,255,.07)', color: '#505878' },
+  };
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Header row */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button onClick={() => onNavigate('orders')} style={{ background: '#202840', border: 'none', color: '#8B95B5', padding: '6px 12px', borderRadius: 4, fontSize: 11, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>← Orders</button>
+        <span style={{ fontSize: 15, fontWeight: 700, color: '#F1F3FA' }}>RX-00483</span>
+        <span style={{ display:'inline-flex',alignItems:'center',padding:'2px 7px',borderRadius:10,fontSize:9.5,fontWeight:700,background:'rgba(245,158,11,.12)',color:'#fbbf24',border:'1px solid rgba(245,158,11,.25)' }}>PA Required</span>
+      </div>
+
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 14 }}>
+        {/* Main panel */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Pipeline */}
+          <div style={{ background: '#1A2035', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3)', overflow: 'hidden' }}>
+            <div style={{ padding: '11px 15px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#F1F3FA' }}>LangGraph Pipeline</span>
+            </div>
+            <div style={{ padding: '12px 15px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 0, flexWrap: 'wrap', rowGap: 4 }}>
+                {pipelineSteps.map((s, i) => (
+                  <React.Fragment key={i}>
+                    <div style={{ display:'flex',alignItems:'center',gap:4,padding:'4px 9px',border:'1px solid',borderRadius:4,fontSize:9.5,fontWeight:600,...stepStyles[s.state] }}>{s.label}</div>
+                    {i < pipelineSteps.length - 1 && <span style={{ color: '#2E3452', padding: '0 3px', fontSize: 10 }}>→</span>}
+                  </React.Fragment>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Drug & Interaction */}
+          <div style={{ background: '#1A2035', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3)', overflow: 'hidden' }}>
+            <div style={{ padding: '11px 15px', borderBottom: '1px solid rgba(255,255,255,.07)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#F1F3FA', flex: 1 }}>Drug Information</span>
+              <span style={{ fontFamily: 'monospace', fontSize: 9, background: 'rgba(0,123,138,.12)', color: '#007B8A', padding: '1px 6px', borderRadius: 3, border: '1px solid rgba(0,123,138,.3)', fontWeight: 700 }}>drug › lookup</span>
+            </div>
+            <div style={{ padding: '12px 15px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px 16px' }}>
+                {[
+                  ['Drug Name', 'Adalimumab (Humira)'],
+                  ['NDC', '00074-9374-02'],
+                  ['RxNorm CUI', '2056907'],
+                  ['Form / Strength', 'Subcutaneous 40mg/0.8mL'],
+                  ['Drug Schedule', 'Non-controlled'],
+                  ['GPI', '82300040001320'],
+                ].map(([k, v]) => (
+                  <div key={k}>
+                    <div style={{ fontSize: 9.5, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.06em', color: '#505878', marginBottom: 3 }}>{k}</div>
+                    <div style={{ fontSize: 11, color: '#F1F3FA', fontFamily: k === 'NDC' || k === 'RxNorm CUI' || k === 'GPI' ? 'monospace' : 'inherit' }}>{v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Sig */}
+          <div style={{ background: '#1A2035', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ padding: '11px 15px', borderBottom: '1px solid rgba(255,255,255,.07)', display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#F1F3FA', flex: 1 }}>Sig</span>
+              <span style={{ fontFamily: 'monospace', fontSize: 9, background: 'rgba(0,123,138,.12)', color: '#007B8A', padding: '1px 6px', borderRadius: 3, border: '1px solid rgba(0,123,138,.3)', fontWeight: 700 }}>sig › parse_sig</span>
+            </div>
+            <div style={{ padding: '12px 15px' }}>
+              <div style={{ marginBottom: 8, fontSize: 11, color: '#8B95B5', fontFamily: 'monospace' }}>"Inject 40mg subcutaneously every other week"</div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px 12px', fontSize: 10 }}>
+                {[['Route','Subcutaneous'],['Frequency','Every 14 days'],['Qty','2 syringes'],['Days Supply','28']].map(([k,v]) => (
+                  <div key={k}><div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: '#505878', marginBottom: 2 }}>{k}</div><div style={{ color: '#F1F3FA', fontWeight: 600 }}>{v}</div></div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right column */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {/* Patient */}
+          <div style={{ background: '#1A2035', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ padding: '11px 15px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#F1F3FA' }}>Patient</span>
+            </div>
+            <div style={{ padding: '12px 15px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {[['Name','Aisha T.'],['MBI','••••4821 (encrypted)'],['DOB / Gender','1989-07-22 · F'],['Insurance','Aetna PPO'],['Member ID','ATN-44821']].map(([k,v]) => (
+                <div key={k}><div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: '#505878', marginBottom: 2 }}>{k}</div><div style={{ fontSize: 11, color: '#F1F3FA' }}>{v}</div></div>
+              ))}
+            </div>
+          </div>
+
+          {/* Prescriber */}
+          <div style={{ background: '#1A2035', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, overflow: 'hidden' }}>
+            <div style={{ padding: '11px 15px', borderBottom: '1px solid rgba(255,255,255,.07)' }}>
+              <span style={{ fontSize: 12, fontWeight: 700, color: '#F1F3FA' }}>Prescriber</span>
+            </div>
+            <div style={{ padding: '12px 15px', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {[['Name','Dr. Kevin Shah, MD'],['NPI','1234567890'],['DEA','AB1234563 · GA'],['Schedules','II · III · IV · V'],['OIG Status', <span style={{ color: '#00A86B' }}>✓ Clear</span>]].map(([k,v]) => (
+                <div key={k}><div style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '.05em', color: '#505878', marginBottom: 2 }}>{k}</div><div style={{ fontSize: 11, color: '#F1F3FA' }}>{v}</div></div>
+              ))}
+            </div>
+          </div>
+
+          {/* PA status */}
+          <div style={{ background: 'rgba(245,158,11,.06)', border: '1px solid rgba(245,158,11,.3)', borderRadius: 12, padding: '12px 14px' }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#F59E0B', marginBottom: 6 }}>⚠ Prior Auth Required</div>
+            <div style={{ fontSize: 10, color: '#8B95B5', lineHeight: 1.5 }}>Aetna formulary — Tier 5 biologic.<br/>Submitted via CoverMyMeds.<br/>Decision expected in 72 business hours.</div>
+            <div style={{ marginTop: 8, display: 'flex', gap: 6 }}>
+              <button style={{ padding: '4px 9px', fontSize: 10, fontWeight: 600, borderRadius: 4, background: 'transparent', color: '#1974D2', border: '1px solid rgba(25,116,210,.4)', cursor: 'pointer', fontFamily: 'inherit' }}>View PA</button>
+              <button style={{ padding: '4px 9px', fontSize: 10, fontWeight: 600, borderRadius: 4, background: '#202840', color: '#8B95B5', border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}>Audit Log</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ── Root App ──────────────────────────────────────────────────────────────────
+function App() {
+  const [page, setPage] = React.useState('dashboard');
+
+  const navigate = (id) => setPage(id);
+
+  const screens = {
+    dashboard:  <Dashboard onNavigate={navigate} />,
+    agents:     <AgentMonitor onNavigate={navigate} />,
+    orders:     <OrdersTable onNavigate={navigate} />,
+    orders2:    <OrderDetail onNavigate={navigate} />,
+    priorauth:  <PriorAuth onNavigate={navigate} />,
+    logs:       <LogViewer />,
+    patient:    <PatientDomain onNavigate={navigate} />,
+    provider:   <ProviderDomain />,
+    prescriber: <PrescriberDomain />,
+    drug:       <DrugDomain />,
+    sig:        <SigDomain />,
+    pharmacy:   <PharmacyDomain />,
+    eligibility:<EligibilityDomain />,
+  };
+
+  return (
+    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+      <Sidebar activePage={page} onNavigate={navigate} />
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden', minWidth: 0 }}>
+        <Topbar activePage={page} onNewRx={() => navigate('orders2')} />
+        <div style={{ flex: 1, overflowY: 'auto', padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {screens[page] || screens['dashboard']}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function DomainPlaceholder({ name, port, tools, onNavigate }) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div style={{ background: '#1A2035', border: '1px solid rgba(255,255,255,.07)', borderRadius: 12, boxShadow: '0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3)', overflow: 'hidden' }}>
+        <div style={{ padding: '11px 15px', borderBottom: '1px solid rgba(255,255,255,.07)', display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 12, fontWeight: 700, color: '#F1F3FA', flex: 1 }}>{name} Domain</span>
+          <span style={{ fontFamily: 'monospace', fontSize: 9, background: 'rgba(0,123,138,.12)', color: '#007B8A', padding: '1px 6px', borderRadius: 3, border: '1px solid rgba(0,123,138,.3)', fontWeight: 700 }}>MCP {port}</span>
+          <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#00A86B', boxShadow: '0 0 5px #00A86B' }}></div>
+        </div>
+        <div style={{ padding: '24px 20px', display: 'flex', flexDirection: 'column', gap: 12, alignItems: 'flex-start' }}>
+          <div style={{ fontSize: 11, color: '#505878' }}>Tools available in this domain:</div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {tools.split(' · ').map(t => (
+              <span key={t} style={{ fontFamily: 'monospace', fontSize: 9, background: 'rgba(0,123,138,.12)', color: '#007B8A', padding: '2px 8px', borderRadius: 3, border: '1px solid rgba(0,123,138,.3)', fontWeight: 700 }}>{t}</span>
+            ))}
+          </div>
+          <div style={{ marginTop: 8, fontSize: 10, color: '#505878', padding: '10px 14px', background: '#141826', borderRadius: 8, border: '1px solid rgba(255,255,255,.07)', fontFamily: 'monospace', lineHeight: 1.6 }}>
+            This domain view is defined in the architecture docs.<br/>
+            See source_docs/planning_v3.txt for full tool specs.<br/>
+            Reference erx_ui_mockup.html for the full mockup.
+          </div>
+          <button onClick={() => onNavigate('dashboard')} style={{ padding: '6px 14px', fontSize: 11, fontWeight: 600, borderRadius: 4, background: '#FF612B', color: '#fff', border: 'none', cursor: 'pointer', fontFamily: 'inherit', marginTop: 4 }}>← Dashboard</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>

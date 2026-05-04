@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:12px}
+.section-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3);margin-bottom:6px}
+.demo-card{background:var(--erx-bg-card);border:1px solid var(--erx-bg-border);border-radius:12px;padding:14px 16px}
+.label{font-size:9px;font-family:monospace;color:var(--erx-t4);margin-top:4px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start}
+</style></head><body>
+
+<div>
+  <div class="section-title">Elevation / Shadow</div>
+  <div class="row">
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div class="demo-card" style="box-shadow:none;width:120px;height:50px;display:flex;align-items:center;justify-content:center">
+        <span style="font-size:10px;color:var(--erx-t3)">No shadow</span>
+      </div>
+      <div class="label">Flat</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div class="demo-card" style="box-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3);width:120px;height:50px;display:flex;align-items:center;justify-content:center">
+        <span style="font-size:10px;color:var(--erx-t3)">--sh-card</span>
+      </div>
+      <div class="label">--erx-sh-card · panels</div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px">
+      <div style="background:var(--erx-bg-card);border:1px solid var(--erx-orange);border-radius:4px;padding:7px 10px;box-shadow:0 0 0 2px rgba(255,97,43,.15);font-size:11px;color:var(--erx-t1)">
+        Focused input
+      </div>
+      <div class="label">--erx-sh-focus · inputs</div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="section-title">Status Dot Glows</div>
+  <div style="display:flex;gap:16px;padding:12px;background:var(--erx-bg-card);border-radius:var(--erx-r2);border:1px solid var(--erx-bg-border)">
+    <div style="display:flex;align-items:center;gap:6px">
+      <div style="width:7px;height:7px;border-radius:50%;background:#00A86B;box-shadow:0 0 6px #00A86B"></div>
+      <span style="font-size:10px;color:var(--erx-t3)">Online</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div style="width:7px;height:7px;border-radius:50%;background:#FF612B;box-shadow:0 0 6px #FF612B;animation:erx-pulse 2s ease-in-out infinite"></div>
+      <span style="font-size:10px;color:var(--erx-t3)">Degraded</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div style="width:7px;height:7px;border-radius:50%;background:#E53935;box-shadow:0 0 6px #E53935"></div>
+      <span style="font-size:10px;color:var(--erx-t3)">Error</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div style="width:7px;height:7px;border-radius:50%;background:#1974D2;box-shadow:0 0 6px #1974D2"></div>
+      <span style="font-size:10px;color:var(--erx-t3)">Info</span>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="section-title">Transitions</div>
+  <div style="display:flex;flex-direction:column;gap:4px;font-size:10px;font-family:monospace;color:var(--erx-t3);padding:10px;background:var(--erx-bg-card);border-radius:var(--erx-r2);border:1px solid var(--erx-bg-border)">
+    <div><span style="color:var(--erx-orange)">--erx-tr</span>     · all .16s cubic-bezier(.4,0,.2,1) — standard hover</div>
+    <div><span style="color:var(--erx-orange)">--erx-tr-fast</span> · all .08s — quick micro-interactions</div>
+    <div><span style="color:var(--erx-orange)">--erx-tr-slow</span> · all .25s — modal/drawer open</div>
+    <div style="margin-top:4px;color:var(--erx-t4)">No bounce / spring. Crisp Material ease. Clinical precision.</div>
+  </div>
+</div>
+</body></html>

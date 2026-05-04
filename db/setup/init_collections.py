@@ -88,6 +88,11 @@ COLLECTION_INDEXES: dict[str, list] = {
         [("action", 1), ("timestamp", -1)],
         [("outcome", 1), ("timestamp", -1)],
     ],
+    "app_logs": [
+        [("ts", -1)],
+        [("level", 1), ("ts", -1)],
+        [("service", 1), ("ts", -1)],
+    ],
 }
 
 UNIQUE_INDEXES: dict[str, dict] = {
@@ -108,6 +113,11 @@ UNIQUE_INDEXES: dict[str, dict] = {
 
 GEOSPATIAL_INDEXES: dict[str, str] = {
     "pharmacies": "location",
+}
+
+# TTL indexes: collection -> (field, expireAfterSeconds)
+TTL_INDEXES: dict[str, tuple[str, int]] = {
+    "app_logs": ("ts", 30 * 24 * 3600),  # 30-day log retention
 }
 
 
@@ -170,6 +180,15 @@ async def init_all(uri: str, db_name: str) -> bool:
             geo_field = GEOSPATIAL_INDEXES.get(collection_name)
             if geo_field:
                 await ensure_index(col, [(geo_field, "2dsphere")])
+
+            ttl_spec = TTL_INDEXES.get(collection_name)
+            if ttl_spec:
+                ttl_field, ttl_seconds = ttl_spec
+                await col.create_index(
+                    [(ttl_field, 1)],
+                    name=f"{ttl_field}_ttl",
+                    expireAfterSeconds=ttl_seconds,
+                )
 
             print(f"  OK  {collection_name}")
 

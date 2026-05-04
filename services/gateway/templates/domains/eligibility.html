@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Eligibility — eRx Platform{% endblock %}
+{% block page_title %}Eligibility Checks{% endblock %}
+{% block page_sub %}{{ checks | length }} records{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph"><span class="ph-title">Recent Eligibility Checks</span></div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Order ID</th><th>Patient</th><th>Payer</th><th>Coverage</th><th>Copay</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for c in checks %}
+      {% set fm = c.formulary if (c.formulary is mapping) else {} %}
+      {% set covered = c.eligible if c.eligible is defined else fm.covered %}
+      {% set copay = fm.patient_copay %}
+      {% set rc = c.response_code or '' %}
+      <tr>
+        <td class="mono">{{ c.order_id[:8] if c.order_id else '—' }}</td>
+        <td>{{ c.patient_id[:8] if c.patient_id else '—' }}</td>
+        <td>{{ c.payer_name or c.payer_id or '—' }}</td>
+        <td>{% if covered %}<span class="badge b-success">Covered</span>{% else %}<span class="badge b-error">Not Covered</span>{% endif %}</td>
+        <td>{% if copay is not none and copay != '' %}${{ "%.2f"|format(copay|float) }}{% else %}—{% endif %}</td>
+        <td>
+          {% if rc == 'A' %}<span class="badge b-success">Approved</span>
+          {% elif rc == 'P' %}<span class="badge b-warning">PA Required</span>
+          {% elif rc == 'R' %}<span class="badge b-error">Rejected</span>
+          {% else %}<span class="badge b-neutral">{{ rc or '—' }}</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--t3)">No eligibility checks found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 48" width="200" height="48">
+  
+  <rect width="200" height="48" fill="#0C0F1A" rx="4"></rect>
+  
+  <polygon points="24,8 36,15 36,33 24,40 12,33 12,15" fill="#FF612B"></polygon>
+  
+  <text x="24" y="29" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="13" fill="white">e</text>
+  
+  <text x="48" y="22" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="14" fill="#F1F3FA">eRx Platform</text>
+  <text x="48" y="35" font-family="Inter,system-ui,sans-serif" font-weight="400" font-size="9" fill="#505878" letter-spacing="0.08em">MCP · LANGGRAPH · MONGODB</text>
+</svg>

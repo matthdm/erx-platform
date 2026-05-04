@@ -1,0 +1,88 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:12px}
+.section-title{font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3);margin-bottom:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.radius-box{display:flex;flex-direction:column;align-items:center;gap:5px}
+.box{background:var(--erx-bg-card);border:1px solid rgba(255,255,255,.12);width:60px;height:40px}
+.token{font-size:8px;font-family:monospace;color:var(--erx-t4);text-align:center}
+.val{font-size:8px;color:var(--erx-t3);text-align:center}
+</style></head><body>
+
+<div>
+  <div class="section-title">Corner Radii</div>
+  <div class="row">
+    <div class="radius-box">
+      <div class="box" style="border-radius:0px"></div>
+      <div class="token">—</div><div class="val">0px</div>
+    </div>
+    <div class="radius-box">
+      <div class="box" style="border-radius:4px"></div>
+      <div class="token">--erx-r1</div><div class="val">4px · btns</div>
+    </div>
+    <div class="radius-box">
+      <div class="box" style="border-radius:7px"></div>
+      <div class="token">brand icon</div><div class="val">7px</div>
+    </div>
+    <div class="radius-box">
+      <div class="box" style="border-radius:8px"></div>
+      <div class="token">--erx-r2</div><div class="val">8px · agent cards</div>
+    </div>
+    <div class="radius-box">
+      <div class="box" style="border-radius:10px"></div>
+      <div class="token">--erx-r-pill</div><div class="val">10px · badges</div>
+    </div>
+    <div class="radius-box">
+      <div class="box" style="border-radius:12px"></div>
+      <div class="token">--erx-r3</div><div class="val">12px · panels</div>
+    </div>
+    <div class="radius-box">
+      <div class="box" style="border-radius:50%"></div>
+      <div class="token">--erx-r-circle</div><div class="val">50% · avatar</div>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="section-title">Spacing Scale</div>
+  <div style="display:flex;flex-direction:column;gap:4px">
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:4px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-1</span>
+      <span style="font-size:9px;color:var(--erx-t3)">4px — tight gaps, icon spacing</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:8px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-2</span>
+      <span style="font-size:9px;color:var(--erx-t3)">8px — badge gaps, button gap</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:10px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-3</span>
+      <span style="font-size:9px;color:var(--erx-t3)">10px — nav item padding</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:12px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-4</span>
+      <span style="font-size:9px;color:var(--erx-t3)">12px — agent grid gap, form grid</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:14px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-5</span>
+      <span style="font-size:9px;color:var(--erx-t3)">14px — section gap, panel padding</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:16px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-6</span>
+      <span style="font-size:9px;color:var(--erx-t3)">16px — stat card padding</span>
+    </div>
+    <div style="display:flex;gap:6px;align-items:center">
+      <div style="width:20px;height:12px;background:var(--erx-orange)"></div>
+      <span style="font-size:9px;font-family:monospace;color:var(--erx-t4);width:60px">--erx-sp-8</span>
+      <span style="font-size:9px;color:var(--erx-t3)">20px — content padding-x</span>
+    </div>
+  </div>
+</div>
+</body></html>

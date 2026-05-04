@@ -1,10 +1,11 @@
-{% set status_map = {
-  "APPROVED":      "approved",
-  "DENIED":        "denied",
-  "PENDING":       "pending",
-  "PROCESSING":    "processing",
-  "PENDING_HUMAN": "human",
-  "ERROR":         "error",
-  "REVIEWING":     "processing",
-} %}
-<span class="badge badge-{{ status_map.get(status, 'default') }}">{{ status or "—" }}</span>
+{% if status == 'APPROVED' or status == 'DISPENSED' %}
+  <span class="badge b-success">{{ status }}</span>
+{% elif status == 'PENDING_HUMAN' or status == 'PA_REQUIRED' %}
+  <span class="badge b-warning">{{ status }}</span>
+{% elif status == 'DENIED' or status == 'ERROR' %}
+  <span class="badge b-error">{{ status }}</span>
+{% elif status == 'PROCESSING' or status == 'REVIEWING' %}
+  <span class="badge b-info">{{ status }}</span>
+{% else %}
+  <span class="badge b-neutral">{{ status or '—' }}</span>
+{% endif %}

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Sig Parser -- eRx Platform{% endblock %}
+{% block page_title %}Sig Parser{% endblock %}
+{% block page_sub %}{{ sigs | length }} parsed sigs{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph"><span class="ph-title">Parsed Sigs</span></div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Sig Text</th><th>Dose</th><th>Route</th><th>Frequency</th><th>Duration</th></tr>
+    </thead>
+    <tbody>
+      {% for s in sigs %}
+      {% set ps = s.structured_sig if (s.structured_sig is mapping) else {} %}
+      {% set dq = ps.dose_quantity if (ps.dose_quantity is mapping) else {} %}
+      {% set fr = ps.frequency if (ps.frequency is mapping) else {} %}
+      {% set du = ps.duration if (ps.duration is mapping) else {} %}
+      <tr>
+        <td style="font-size:10px;font-family:var(--mono)">{{ s.sig_text_raw or s.sig_text_clean or '--' }}</td>
+        <td>{% if dq.numeric_value %}{{ dq.numeric_value }} {{ dq.unit or '' }}{% else %}--{% endif %}</td>
+        <td>{{ ps.route or '--' }}</td>
+        <td>{% if fr.frequency_value %}{{ fr.frequency_value }}x/{{ fr.frequency_unit or 'day' }}{% else %}--{% endif %}</td>
+        <td>{% if du.value %}{{ du.value }} {{ du.unit or 'days' }}{% else %}--{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--t3)">No sigs found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

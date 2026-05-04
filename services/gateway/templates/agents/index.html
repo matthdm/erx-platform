@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Agent Monitor — eRx Platform{% endblock %}
+{% block page_title %}Agent Monitor{% endblock %}
+{% block page_sub %}9 domain MCP servers · LangGraph workflows live{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph">
+    <span class="ph-title">Domain MCP Servers</span>
+    <span class="badge b-neutral" id="health-summary">Loading…</span>
+    <div class="ph-actions"><button class="btn btn-ghost btn-sm" onclick="loadHealth()">Refresh</button></div>
+  </div>
+  <div class="agent-grid" id="agent-grid">
+    {% for name, port in [('patient','8101'),('provider','8102'),('prescriber','8103'),('orders','8104'),('drug','8105'),('sig','8106'),('pharmacy','8107'),('eligibility','8108'),('prior_auth','8109')] %}
+    <div class="ag">
+      <div class="ag-top">
+        <div class="dot dot-o pulse"></div>
+        <div class="ag-name">{{ name }}</div>
+        <span class="mcp ag-port">:{{ port }}</span>
+      </div>
+      <div style="font-size:9px;color:var(--t3);margin-top:4px">Checking…</div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Active workflows -->
+<div class="panel">
+  <div class="ph"><span class="ph-title">Active Workflows</span><span class="live-badge">● LIVE</span></div>
+  <div hx-get="/partials/active-workflows" hx-trigger="every 5s" hx-swap="innerHTML" style="padding:12px">
+    {% for order in active_orders %}
+    <div style="display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--bg-border)">
+      <span class="mono" style="font-size:10px;width:80px;flex-shrink:0">{{ order.order_id[:8] }}</span>
+      <div class="pipeline" style="flex:1">
+        {% set stages = ['patient','provider','prescriber','drug','sig','eligibility','prior_auth','pharmacy'] %}
+        {% set ps = order.pipeline_state or {} %}
+        {% for stage in stages %}
+          {% if loop.index0 > 0 %}<div class="pipe-arr">→</div>{% endif %}
+          {% set state = ps.get(stage, 'pending') if ps else 'pending' %}
+          <div class="pipe {% if state == 'done' %}done{% elif state == 'active' %}active pulse{% endif %}">
+            {% if state == 'done' %}✓ {% elif state == 'active' %}⟳ {% endif %}{{ stage[:4] | title }}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+    {% else %}
+    <div style="color:var(--t3);font-size:11px;padding:8px">No orders currently processing.</div>
+    {% endfor %}
+  </div>
+</div>
+
+<script>
+function loadHealth() {
+  fetch('/partials/agents-health')
+    .then(r => r.json()).catch(() => [])
+    .then(agents => {
+      if (!agents || !agents.length) return;
+      const grid = document.getElementById('agent-grid');
+      const summary = document.getElementById('health-summary');
+      const online = agents.filter(a => a.status === 'running').length;
+      summary.textContent = `${online}/9 Online`;
+      summary.className = 'badge ' + (online === 9 ? 'b-success' : online > 0 ? 'b-warning' : 'b-error');
+      grid.innerHTML = agents.map(a => `
+        <div class="ag">
+          <div class="ag-top">
+            <div class="dot ${a.status === 'running' ? 'dot-g' : 'dot-r'}"></div>
+            <div class="ag-name">${a.name}</div>
+            <span class="mcp ag-port">:${a.port}</span>
+          </div>
+          <div style="font-size:9px;color:var(--t3);margin-top:4px">${a.status === 'running' ? 'Online' : '⚠ Unreachable'}</div>
+        </div>`).join('');
+    });
+}
+loadHealth();
+</script>
+{% endblock %}

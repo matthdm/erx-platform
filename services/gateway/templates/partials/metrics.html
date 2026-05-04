@@ -1,0 +1,22 @@
+<div class="stats" hx-get="/partials/metrics" hx-trigger="every 30s" hx-swap="outerHTML">
+  <div class="stat c-o">
+    <div class="stat-lbl">Processed Today</div>
+    <div class="stat-val">{{ processed }}</div>
+    <div class="stat-delta">orders approved or denied</div>
+  </div>
+  <div class="stat c-b">
+    <div class="stat-lbl">Active Orders</div>
+    <div class="stat-val">{{ active }}</div>
+    <div class="stat-delta">in-flight now</div>
+  </div>
+  <div class="stat c-g">
+    <div class="stat-lbl">Avg Process Time</div>
+    <div class="stat-val">—</div>
+    <div class="stat-delta">end-to-end</div>
+  </div>
+  <div class="stat c-r">
+    <div class="stat-lbl">PA Pending</div>
+    <div class="stat-val" style="color:var(--amber)">{{ pa_pending }}</div>
+    <div class="stat-delta">awaiting payer decision</div>
+  </div>
+</div>

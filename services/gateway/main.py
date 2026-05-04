@@ -21,7 +21,7 @@ from motor.motor_asyncio import AsyncIOMotorClient
 from starlette.middleware.sessions import SessionMiddleware
 
 from shared.db import close_db, init_db
-from shared.logging import configure_logging
+from shared.logging import configure_logging, set_log_db
 
 log = configure_logging("gateway")
 
@@ -51,6 +51,9 @@ async def lifespan(app: FastAPI):
             else:
                 log.warning("gateway.db_not_ready", attempt=attempt + 1, error=str(exc))
                 await asyncio.sleep(5)
+
+    # Enable MongoDB log sink now that the DB is ready
+    set_log_db(app.state.motor_db)
 
     # Build MCP clients and compile LangGraph app (non-fatal — gateway still serves the UI
     # without the orchestrator in edge cases where agents are down)
@@ -103,7 +106,7 @@ app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 
 templates = Jinja2Templates(directory=str(pathlib.Path(__file__).parent / "templates"))
 
-# ── Routers ──────────────────────────────────────────────────────────────────
+# -- Routers --
 
 from services.gateway.auth import router as auth_router
 from services.gateway.routers.api import router as api_router
@@ -111,7 +114,7 @@ from services.gateway.routers.api import router as api_router
 app.include_router(auth_router, prefix="/auth")
 app.include_router(api_router, prefix="/api")
 
-# UI router — included after Chunk D templates are created
+# UI router -- included after Chunk D templates are created
 try:
     from services.gateway.routers.ui import router as ui_router
     app.include_router(ui_router)

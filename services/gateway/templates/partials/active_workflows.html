@@ -1,0 +1,60 @@
+{% for order in active_orders %}
+{% set is_reviewing = order.status == 'REVIEWING' %}
+{% set is_pending   = order.status == 'PENDING' %}
+{% set stages = ['patient','provider','prescriber','drug','sig','eligibility','prior_auth','pharmacy'] %}
+{% set ps = order.pipeline_state or {} %}
+
+<div style="padding:8px 0;border-bottom:1px solid var(--bg-border)">
+
+  {# Header row: ID · status badge · elapsed · errors · action #}
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
+    <span class="mono" style="font-size:10px;color:var(--t2);flex-shrink:0">{{ order.order_id[:8] }}</span>
+
+    {% if order.status == 'REVIEWING' %}
+      <span class="badge b-warning">NEEDS REVIEW</span>
+    {% elif order.status == 'PROCESSING' %}
+      <span class="badge b-info">PROCESSING</span>
+    {% elif order.status == 'PENDING' %}
+      <span class="badge b-neutral">QUEUED</span>
+    {% else %}
+      <span class="badge b-neutral">{{ order.status }}</span>
+    {% endif %}
+
+    {% if order.elapsed %}
+      <span style="font-size:9px;color:var(--t3)">{{ order.elapsed }} ago</span>
+    {% endif %}
+
+    {% if order.errors_count %}
+      <span class="badge b-error" style="font-size:9px">{{ order.errors_count }} err</span>
+    {% endif %}
+
+    {% if order.drug_ndc %}
+      <span style="font-size:9px;color:var(--t3);font-family:var(--mono)">{{ order.drug_ndc }}</span>
+    {% endif %}
+
+    {% if is_reviewing %}
+      <a href="/orders/{{ order.order_id }}" style="margin-left:auto;font-size:11px;font-weight:600;color:var(--warning);text-decoration:none;white-space:nowrap">Review &rarr;</a>
+    {% endif %}
+  </div>
+
+  {# Pipeline bar #}
+  <div class="pipeline">
+    {% for stage in stages %}
+      {% if loop.index0 > 0 %}<div class="pipe-arr">&rarr;</div>{% endif %}
+
+      {% set state = ps.get(stage, 'pending') if ps else 'pending' %}
+      {% if state == 'pending' and order.active_stage == stage %}{% set state = 'active' %}{% endif %}
+      {% if is_reviewing and stage == 'prior_auth' and state == 'pending' %}{% set state = 'active' %}{% endif %}
+      {% if is_pending and not order.active_stage and loop.first and state == 'pending' %}{% set state = 'queued' %}{% endif %}
+
+      <div class="pipe {% if state == 'done' %}done{% elif state == 'active' %}active pulse{% elif state == 'queued' %}queued{% endif %}"
+           title="{{ stage }}">
+        {% if state == 'done' %}&#10003; {% elif state == 'active' %}&#8635; {% endif %}{{ stage[:4] | title }}
+      </div>
+    {% endfor %}
+  </div>
+
+</div>
+{% else %}
+<div style="color:var(--t3);font-size:11px;padding:12px 0">No orders currently processing.</div>
+{% endfor %}

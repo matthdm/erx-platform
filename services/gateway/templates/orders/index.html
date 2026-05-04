@@ -1,48 +1,44 @@
 {% extends "base.html" %}
-
 {% block title %}Orders — eRx Platform{% endblock %}
-{% block page_title %}Order Queue{% endblock %}
+{% block page_title %}Orders{% endblock %}
+{% block page_sub %}All prescription orders{% endblock %}
 
 {% block content %}
-<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
-  <div style="display:flex;gap:8px;align-items:center;">
-    <form method="GET" action="/orders" style="display:flex;gap:8px;">
-      <select name="status" class="form-control" style="width:180px;" onchange="this.form.submit()">
-        <option value="">All statuses</option>
-        <option value="PENDING"       {% if status_filter == 'PENDING' %}selected{% endif %}>Pending</option>
-        <option value="PROCESSING"    {% if status_filter == 'PROCESSING' %}selected{% endif %}>Processing</option>
-        <option value="PENDING_HUMAN" {% if status_filter == 'PENDING_HUMAN' %}selected{% endif %}>Needs Review</option>
-        <option value="APPROVED"      {% if status_filter == 'APPROVED' %}selected{% endif %}>Approved</option>
-        <option value="DENIED"        {% if status_filter == 'DENIED' %}selected{% endif %}>Denied</option>
-        <option value="ERROR"         {% if status_filter == 'ERROR' %}selected{% endif %}>Error</option>
-      </select>
-    </form>
-    <span style="font-size:13px;color:var(--color-muted);" class="htmx-indicator">↻ Refreshing…</span>
+<div class="panel">
+  <div class="ph">
+    <span class="ph-title">Order Queue</span>
+    <span class="ph-sub">{{ orders | length }} shown</span>
+    <div class="ph-actions">
+      <span class="live-badge htmx-indicator">↻ Refreshing</span>
+      <a href="/orders?status=PENDING_HUMAN" class="btn btn-ghost btn-sm">Review Queue</a>
+    </div>
   </div>
-  <span style="font-size:13px;color:var(--color-muted);">Auto-refreshes every 5 s</span>
-</div>
-
-<div class="card">
-  <div class="card-header">
-    <span>Recent Orders</span>
-    <span style="font-size:12px;font-weight:400;color:var(--color-muted);">{{ orders | length }} shown</span>
+  <div class="fbar">
+    <select class="fsel" onchange="window.location='?status='+this.value">
+      <option value="">All Status</option>
+      <option value="PENDING"       {% if status_filter=='PENDING' %}selected{% endif %}>Pending</option>
+      <option value="PROCESSING"    {% if status_filter=='PROCESSING' %}selected{% endif %}>Processing</option>
+      <option value="PENDING_HUMAN" {% if status_filter=='PENDING_HUMAN' %}selected{% endif %}>Needs Review</option>
+      <option value="APPROVED"      {% if status_filter=='APPROVED' %}selected{% endif %}>Approved</option>
+      <option value="DENIED"        {% if status_filter=='DENIED' %}selected{% endif %}>Denied</option>
+      <option value="ERROR"         {% if status_filter=='ERROR' %}selected{% endif %}>Error</option>
+    </select>
   </div>
-  <table>
+  <table class="tbl">
     <thead>
       <tr>
         <th>Order ID</th>
         <th>Patient</th>
         <th>Drug NDC</th>
+        <th>Current Agent</th>
         <th>Status</th>
-        <th>Errors</th>
         <th>Created</th>
-        <th>Actions</th>
       </tr>
     </thead>
     <tbody
-      id="order-table-body"
+      id="orders-tbody"
       hx-get="/partials/orders{% if status_filter %}?status={{ status_filter }}{% endif %}"
-      hx-trigger="every 5s"
+      hx-trigger="every 15s"
       hx-swap="innerHTML"
       hx-indicator=".htmx-indicator">
       {% include "partials/order_row.html" %}

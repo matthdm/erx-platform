@@ -1,0 +1,1307 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eRx Platform — UI Mockup</title>
+<style>
+/* ═══════════════════════════════════════════════════════════
+   OPTUM DESIGN TOKENS
+═══════════════════════════════════════════════════════════ */
+:root {
+  --orange:       #FF612B;
+  --orange-dk:    #E5511F;
+  --orange-lt:    rgba(255,97,43,.12);
+  --navy:         #002677;
+  --blue:         #1974D2;
+  --blue-lt:      rgba(25,116,210,.12);
+  --teal:         #007B8A;
+  --teal-lt:      rgba(0,123,138,.12);
+  --green:        #00A86B;
+  --green-lt:     rgba(0,168,107,.12);
+  --red:          #E53935;
+  --red-lt:       rgba(229,57,53,.12);
+  --amber:        #F59E0B;
+  --amber-lt:     rgba(245,158,11,.12);
+  --purple:       #7C3AED;
+  --purple-lt:    rgba(124,58,237,.12);
+
+  --bg-base:      #0C0F1A;
+  --bg-surface:   #141826;
+  --bg-card:      #1A2035;
+  --bg-hover:     #202840;
+  --bg-active:    #26304D;
+  --bg-border:    rgba(255,255,255,.07);
+  --bg-border2:   rgba(255,255,255,.04);
+
+  --t1: #F1F3FA;  --t2: #8B95B5;  --t3: #505878;  --t4: #2E3452;
+
+  --font:  'Inter', 'Segoe UI', system-ui, sans-serif;
+  --mono:  'JetBrains Mono', 'Cascadia Code', 'Courier New', monospace;
+
+  --r1: 4px;  --r2: 8px;  --r3: 12px;  --r4: 16px;
+  --sh: 0 1px 3px rgba(0,0,0,.5), 0 4px 20px rgba(0,0,0,.3);
+  --tr: all .16s cubic-bezier(.4,0,.2,1);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: var(--bg-base); color: var(--t1);
+             font-family: var(--font); font-size: 13px; line-height: 1.5; overflow: hidden; }
+
+/* ═══════════════════════════════════════════════════════════
+   SHELL
+═══════════════════════════════════════════════════════════ */
+.shell { display: flex; height: 100vh; overflow: hidden; }
+
+/* ── Sidebar ──────────────────────────────────────────── */
+.sb { width: 232px; min-width: 232px; background: var(--bg-surface);
+      border-right: 1px solid var(--bg-border);
+      display: flex; flex-direction: column; overflow-y: auto; overflow-x: hidden; }
+
+.sb-brand { padding: 16px 14px 14px; border-bottom: 1px solid var(--bg-border);
+            display: flex; align-items: center; gap: 10px; }
+.sb-icon { width: 30px; height: 30px; border-radius: 7px; background: var(--orange);
+           display: flex; align-items: center; justify-content: center;
+           font-weight: 900; font-size: 15px; color: #fff; flex-shrink: 0; }
+.sb-name { font-size: 13px; font-weight: 700; }
+.sb-sub  { font-size: 9px; color: var(--t3); margin-top: 1px; }
+
+.sb-section { padding: 10px 0 2px; }
+.sb-label { padding: 0 12px 5px; font-size: 9px; font-weight: 700;
+            letter-spacing: .08em; text-transform: uppercase; color: var(--t4); }
+
+.nav { display: flex; align-items: center; gap: 9px; padding: 7px 10px;
+       margin: 1px 6px; border-radius: var(--r1); cursor: pointer;
+       color: var(--t2); transition: var(--tr); border: none; background: none;
+       width: calc(100% - 12px); text-align: left; font-family: var(--font); font-size: 12px; }
+.nav:hover  { background: var(--bg-hover); color: var(--t1); }
+.nav.active { background: var(--bg-active); color: var(--orange); }
+.nav.active .nav-ico { color: var(--orange); }
+.nav-ico { font-size: 14px; width: 18px; text-align: center; flex-shrink: 0; }
+.nav-lbl { flex: 1; font-weight: 500; }
+.nav-badge { background: var(--orange); color: #fff; font-size: 9px; font-weight: 700;
+             padding: 1px 5px; border-radius: 10px; }
+.nav-badge.red { background: var(--red); }
+.nav-badge.amber { background: var(--amber); color: #1a1a1a; }
+
+.sb-footer { margin-top: auto; padding: 10px 6px 10px;
+             border-top: 1px solid var(--bg-border); }
+
+/* ── Main ─────────────────────────────────────────────── */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+
+/* Topbar */
+.top { height: 52px; background: var(--bg-surface); border-bottom: 1px solid var(--bg-border);
+       display: flex; align-items: center; padding: 0 20px; gap: 14px; flex-shrink: 0; }
+.top-title { font-size: 15px; font-weight: 700; }
+.top-sub   { font-size: 10px; color: var(--t3); margin-top: 1px; }
+.top-title-wrap { flex: 1; }
+
+.dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 6px currentColor; }
+.dot-g { background: var(--green); color: var(--green); }
+.dot-o { background: var(--orange); color: var(--orange); }
+.dot-r { background: var(--red); color: var(--red); }
+.dot-b { background: var(--blue); color: var(--blue); }
+
+.btn { padding: 6px 13px; border-radius: var(--r1); font-size: 11px; font-weight: 600;
+       cursor: pointer; border: none; transition: var(--tr); font-family: var(--font); }
+.btn-ghost { background: var(--bg-hover); color: var(--t2); }
+.btn-ghost:hover { background: var(--bg-active); color: var(--t1); }
+.btn-primary { background: var(--orange); color: #fff; }
+.btn-primary:hover { background: var(--orange-dk); }
+.btn-outline { background: transparent; color: var(--blue); border: 1px solid rgba(25,116,210,.4); }
+.btn-outline:hover { background: var(--blue-lt); }
+.btn-danger { background: var(--red-lt); color: var(--red); border: 1px solid rgba(229,57,53,.3); }
+.btn-sm { padding: 4px 9px; font-size: 10px; }
+
+/* Content */
+.content { flex: 1; overflow-y: auto; padding: 18px 20px;
+           display: flex; flex-direction: column; gap: 14px; }
+
+/* ═══════════════════════════════════════════════════════════
+   COMPONENTS
+═══════════════════════════════════════════════════════════ */
+
+/* Panels */
+.panel { background: var(--bg-card); border: 1px solid var(--bg-border);
+         border-radius: var(--r3); box-shadow: var(--sh); overflow: hidden; }
+.ph { padding: 11px 15px; border-bottom: 1px solid var(--bg-border);
+      display: flex; align-items: center; gap: 8px; }
+.ph-title { font-size: 12px; font-weight: 700; flex: 1; }
+.ph-sub   { font-size: 10px; color: var(--t3); }
+.ph-actions { display: flex; gap: 6px; align-items: center; }
+
+/* Stats grid */
+.stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+.stat { background: var(--bg-card); border: 1px solid var(--bg-border);
+        border-radius: var(--r3); padding: 14px 16px; box-shadow: var(--sh);
+        position: relative; overflow: hidden; cursor: pointer; transition: var(--tr); }
+.stat::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+.stat.c-o::before { background: var(--orange); }
+.stat.c-b::before { background: var(--blue); }
+.stat.c-g::before { background: var(--green); }
+.stat.c-r::before { background: var(--red); }
+.stat.c-t::before { background: var(--teal); }
+.stat.c-a::before { background: var(--amber); }
+.stat:hover { border-color: rgba(255,255,255,.12); background: var(--bg-hover); }
+.stat-lbl { font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+            letter-spacing: .06em; color: var(--t3); margin-bottom: 6px; }
+.stat-val { font-size: 28px; font-weight: 800; line-height: 1; margin-bottom: 4px; }
+.stat-delta { font-size: 10px; color: var(--t3); }
+.up   { color: var(--green); }
+.down { color: var(--red); }
+.warn { color: var(--amber); }
+
+/* Grid layouts */
+.grid-2   { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3-1 { display: grid; grid-template-columns: 1fr 320px; gap: 14px; }
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 14px; }
+.col      { display: flex; flex-direction: column; gap: 14px; }
+
+/* Badges */
+.badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+         border-radius: 10px; font-size: 9.5px; font-weight: 700; white-space: nowrap; }
+.b-success { background: var(--green-lt); color: #2ecc71; border: 1px solid rgba(0,168,107,.25); }
+.b-warning { background: var(--amber-lt); color: #fbbf24; border: 1px solid rgba(245,158,11,.25); }
+.b-error   { background: var(--red-lt);   color: #f87171; border: 1px solid rgba(229,57,53,.25); }
+.b-info    { background: var(--blue-lt);  color: #60a5fa; border: 1px solid rgba(25,116,210,.25); }
+.b-neutral { background: rgba(255,255,255,.05); color: var(--t3); border: 1px solid var(--bg-border); }
+.b-orange  { background: var(--orange-lt); color: var(--orange); border: 1px solid rgba(255,97,43,.25); }
+.b-teal    { background: var(--teal-lt);  color: var(--teal); border: 1px solid rgba(0,123,138,.25); }
+.b-purple  { background: var(--purple-lt); color: #a78bfa; border: 1px solid rgba(124,58,237,.25); }
+
+/* MCP tag */
+.mcp { display: inline-block; padding: 1px 6px; border-radius: 3px; font-size: 9px;
+       font-weight: 700; background: var(--teal-lt); color: var(--teal);
+       border: 1px solid rgba(0,123,138,.3); letter-spacing: .02em; font-family: var(--mono); }
+
+/* Tables */
+.tbl { width: 100%; border-collapse: collapse; }
+.tbl th { padding: 8px 11px; text-align: left; font-size: 9.5px; font-weight: 700;
+          text-transform: uppercase; letter-spacing: .05em; color: var(--t3);
+          border-bottom: 1px solid var(--bg-border); background: var(--bg-surface); }
+.tbl td { padding: 9px 11px; font-size: 11px; color: var(--t2);
+          border-bottom: 1px solid var(--bg-border2); }
+.tbl tr { cursor: pointer; transition: var(--tr); }
+.tbl tr:last-child td { border-bottom: none; }
+.tbl tr:hover td { background: var(--bg-hover); color: var(--t1); }
+.tbl tr.sel td   { background: var(--bg-active); }
+.mono { font-family: var(--mono); font-size: 10px; color: var(--t3); }
+
+/* Filter bar */
+.fbar { display: flex; gap: 8px; padding: 10px 14px;
+        border-bottom: 1px solid var(--bg-border); align-items: center; flex-wrap: wrap; }
+.fsel { background: var(--bg-surface); border: 1px solid var(--bg-border);
+        color: var(--t2); padding: 5px 9px; border-radius: var(--r1);
+        font-size: 11px; font-family: var(--font); cursor: pointer; outline: none; }
+.fsel:focus { border-color: var(--orange); }
+.finp { background: var(--bg-surface); border: 1px solid var(--bg-border);
+        color: var(--t1); padding: 5px 11px; border-radius: var(--r1);
+        font-size: 11px; font-family: var(--font); outline: none; flex: 1; min-width: 140px; }
+.finp:focus { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(255,97,43,.15); }
+.finp::placeholder { color: var(--t3); }
+
+/* Activity / Log feed */
+.act-item { display: flex; gap: 10px; padding: 8px 14px;
+            border-bottom: 1px solid var(--bg-border2); align-items: flex-start; }
+.act-item:last-child { border-bottom: none; }
+.act-ico { width: 26px; height: 26px; border-radius: 50%;
+           display: flex; align-items: center; justify-content: center;
+           font-size: 11px; flex-shrink: 0; margin-top: 1px; }
+.act-title { font-size: 11px; font-weight: 600; color: var(--t1); }
+.act-meta  { font-size: 10px; color: var(--t3); margin-top: 1px; }
+
+.log-feed { padding: 6px 8px; font-family: var(--mono); font-size: 10px; }
+.log-row  { display: flex; gap: 8px; padding: 3px 5px; border-radius: var(--r1); margin-bottom: 1px; align-items: flex-start; }
+.log-row:hover { background: var(--bg-hover); }
+.log-time { color: var(--t3); flex-shrink: 0; width: 58px; }
+.log-lvl  { flex-shrink: 0; font-weight: 700; width: 44px; }
+.log-lvl.info  { color: var(--blue); }
+.log-lvl.warn  { color: var(--amber); }
+.log-lvl.error { color: var(--red); }
+.log-svc  { color: var(--teal); flex-shrink: 0; width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.log-msg  { color: var(--t2); flex: 1; }
+
+/* Pipeline */
+.pipeline { display: flex; align-items: center; gap: 0; flex-wrap: wrap; row-gap: 4px; }
+.pipe { display: flex; align-items: center; gap: 4px; padding: 4px 9px;
+        background: var(--bg-surface); border: 1px solid var(--bg-border);
+        border-radius: var(--r1); font-size: 9.5px; font-weight: 600; color: var(--t3); }
+.pipe.done   { background: var(--green-lt); border-color: rgba(0,168,107,.3); color: #2ecc71; }
+.pipe.active { background: var(--orange-lt); border-color: rgba(255,97,43,.4); color: var(--orange); }
+.pipe.paused { background: var(--amber-lt); border-color: rgba(245,158,11,.3); color: var(--amber); }
+.pipe-arr { color: var(--t4); padding: 0 3px; font-size: 10px; }
+
+/* Detail sections */
+.ds { padding: 12px 15px; }
+.ds + .ds { border-top: 1px solid var(--bg-border); }
+.ds-key { font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+          letter-spacing: .06em; color: var(--t3); margin-bottom: 3px; }
+.ds-val { font-size: 11px; color: var(--t1); }
+.dg2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px; }
+.dg3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px 16px; }
+
+/* Agent cards */
+.agent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+.ag { background: var(--bg-surface); border: 1px solid var(--bg-border);
+      border-radius: var(--r2); padding: 10px 12px; cursor: pointer; transition: var(--tr); }
+.ag:hover { border-color: rgba(255,255,255,.12); background: var(--bg-hover); }
+.ag.warn-ag { border-color: rgba(245,158,11,.3); }
+.ag-top { display: flex; align-items: center; gap: 6px; margin-bottom: 5px; }
+.ag-name { font-size: 11px; font-weight: 700; flex: 1; }
+.ag-stats { display: flex; gap: 12px; }
+.ag-stat { font-size: 9px; color: var(--t3); }
+.ag-stat strong { color: var(--t2); font-weight: 600; }
+.ag-tools { font-size: 9px; color: var(--t3); line-height: 1.4; }
+.ag-port { font-family: var(--mono); font-size: 9px; }
+
+/* LangGraph workflow */
+.lg-workflow { padding: 12px 15px; }
+.lg-row { display: flex; align-items: center; gap: 0; padding: 6px 0;
+          border-bottom: 1px solid var(--bg-border2); }
+.lg-row:last-child { border-bottom: none; }
+.lg-id { font-family: var(--mono); font-size: 10px; color: var(--t3);
+         width: 80px; flex-shrink: 0; }
+.lg-nodes { display: flex; align-items: center; gap: 0; flex: 1; flex-wrap: wrap; row-gap: 3px; }
+.lg-action { flex-shrink: 0; }
+
+/* PA Kanban */
+.kanban { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; padding: 12px; }
+.kb-col { display: flex; flex-direction: column; gap: 8px; }
+.kb-head { font-size: 9.5px; font-weight: 700; text-transform: uppercase;
+           letter-spacing: .06em; padding: 6px 10px; border-radius: var(--r1);
+           color: var(--t2); border: 1px solid var(--bg-border); }
+.kb-head.submitted { border-color: rgba(25,116,210,.3); color: var(--blue); background: var(--blue-lt); }
+.kb-head.pending   { border-color: rgba(245,158,11,.3); color: var(--amber); background: var(--amber-lt); }
+.kb-head.approved  { border-color: rgba(0,168,107,.3);  color: var(--green); background: var(--green-lt); }
+.kb-head.denied    { border-color: rgba(229,57,53,.3);  color: var(--red);   background: var(--red-lt); }
+.kb-card { background: var(--bg-surface); border: 1px solid var(--bg-border);
+           border-radius: var(--r2); padding: 10px; cursor: pointer; transition: var(--tr); }
+.kb-card:hover { border-color: rgba(255,255,255,.12); background: var(--bg-hover); }
+.kb-drug { font-size: 11px; font-weight: 700; }
+.kb-patient { font-size: 10px; color: var(--t2); margin-top: 2px; }
+.kb-payer   { font-size: 9px; color: var(--t3); }
+.kb-meta    { display: flex; gap: 8px; margin-top: 6px; align-items: center; }
+
+/* Eligibility panel */
+.elig-check { padding: 14px 15px; }
+.elig-row { display: flex; align-items: center; gap: 10px; padding: 8px 0;
+            border-bottom: 1px solid var(--bg-border2); }
+.elig-row:last-child { border-bottom: none; }
+.elig-label { font-size: 10px; color: var(--t2); flex: 1; font-weight: 600; }
+.elig-val   { font-size: 11px; font-weight: 700; }
+.elig-icon  { width: 20px; text-align: center; font-size: 12px; }
+
+/* Drug interaction panel */
+.int-card { padding: 10px 14px; border-bottom: 1px solid var(--bg-border2); }
+.int-card:last-child { border-bottom: none; }
+.int-top { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; }
+.int-sev { font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 10px; }
+.sev-major { background: var(--red-lt); color: var(--red); border: 1px solid rgba(229,57,53,.3); }
+.sev-mod   { background: var(--amber-lt); color: var(--amber); border: 1px solid rgba(245,158,11,.3); }
+.sev-minor { background: var(--blue-lt); color: var(--blue); border: 1px solid rgba(25,116,210,.3); }
+.int-drugs { font-size: 11px; font-weight: 600; flex: 1; }
+.int-desc  { font-size: 10px; color: var(--t2); line-height: 1.5; }
+
+/* Code block */
+.code { background: #0d1117; border: 1px solid var(--bg-border);
+        border-radius: var(--r2); padding: 12px 14px; font-family: var(--mono);
+        font-size: 10px; color: #abd6fb; line-height: 1.7; overflow: auto; }
+.c-kw { color: #c792ea; }
+.c-fn { color: #82aaff; }
+.c-str { color: #c3e88d; }
+.c-cm { color: #546e7a; font-style: italic; }
+.c-num { color: #f78c6c; }
+
+/* Form */
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 10px; font-weight: 700; text-transform: uppercase;
+              letter-spacing: .05em; color: var(--t3); }
+.form-input { background: var(--bg-surface); border: 1px solid var(--bg-border);
+              color: var(--t1); padding: 7px 10px; border-radius: var(--r1);
+              font-size: 11px; font-family: var(--font); outline: none; }
+.form-input:focus { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(255,97,43,.15); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+/* Tabs */
+.tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--bg-border); padding: 0 15px; }
+.tab { padding: 9px 13px; font-size: 11px; font-weight: 600; cursor: pointer;
+       color: var(--t3); border-bottom: 2px solid transparent; margin-bottom: -1px;
+       transition: var(--tr); user-select: none; border-top: none; border-left: none; border-right: none;
+       background: none; font-family: var(--font); }
+.tab:hover { color: var(--t2); }
+.tab.active { color: var(--orange); border-bottom-color: var(--orange); }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--t4); border-radius: 10px; }
+::-webkit-scrollbar-thumb:hover { background: var(--t3); }
+
+/* Animations */
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.35} }
+.pulse { animation: pulse 2s ease-in-out infinite; }
+@keyframes slidein { from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1} }
+.slidein { animation: slidein .22s ease; }
+@keyframes spin { to{transform:rotate(360deg)} }
+.spin { display: inline-block; animation: spin 1.2s linear infinite; }
+
+/* ── Tooltip ──────────────────────────────────────────── */
+[data-tip] { position: relative; }
+[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 6px);
+  left: 50%; transform: translateX(-50%); white-space: nowrap; background: #1e2333;
+  color: var(--t1); padding: 4px 8px; border-radius: var(--r1); font-size: 10px;
+  border: 1px solid var(--bg-border); pointer-events: none; opacity: 0; transition: opacity .15s; z-index: 100; }
+[data-tip]:hover::after { opacity: 1; }
+
+/* Live indicator */
+.live-badge { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px;
+              border-radius: 10px; font-size: 9px; font-weight: 700;
+              background: var(--green-lt); color: var(--green);
+              border: 1px solid rgba(0,168,107,.3); }
+
+/* Hidden/shown pages */
+.page { display: none; }
+.page.active { display: contents; }
+</style>
+</head>
+<body>
+<div class="shell">
+
+<!-- ══════════════════════════════════════════════════════
+     SIDEBAR
+══════════════════════════════════════════════════════ -->
+<nav class="sb">
+  <div class="sb-brand">
+    <div class="sb-icon">⬡</div>
+    <div><div class="sb-name">eRx Platform</div><div class="sb-sub">MCP · LangGraph · MongoDB</div></div>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Main</div>
+    <button class="nav active" onclick="goto('dashboard',this)">
+      <span class="nav-ico">⬡</span><span class="nav-lbl">Dashboard</span>
+      <span class="nav-badge" id="queue-badge">12</span>
+    </button>
+    <button class="nav" onclick="goto('orders',this)">
+      <span class="nav-ico">◈</span><span class="nav-lbl">Orders</span>
+    </button>
+    <button class="nav" onclick="goto('agents',this)">
+      <span class="nav-ico">◎</span><span class="nav-lbl">Agent Monitor</span>
+    </button>
+    <button class="nav" onclick="goto('logs',this)">
+      <span class="nav-ico">≡</span><span class="nav-lbl">Log Viewer</span>
+    </button>
+  </div>
+
+  <div class="sb-section">
+    <div class="sb-label">Domains</div>
+    <button class="nav" onclick="goto('patient',this)">
+      <span class="nav-ico">◉</span><span class="nav-lbl">Patient</span>
+    </button>
+    <button class="nav" onclick="goto('provider',this)">
+      <span class="nav-ico">⬟</span><span class="nav-lbl">Provider</span>
+    </button>
+    <button class="nav" onclick="goto('prescriber',this)">
+      <span class="nav-ico">◆</span><span class="nav-lbl">Prescriber</span>
+    </button>
+    <button class="nav" onclick="goto('orders2',this)">
+      <span class="nav-ico">◇</span><span class="nav-lbl">Order Detail</span>
+    </button>
+    <button class="nav" onclick="goto('drug',this)">
+      <span class="nav-ico">⬢</span><span class="nav-lbl">Drug &amp; Interactions</span>
+      <span class="nav-badge red">3</span>
+    </button>
+    <button class="nav" onclick="goto('sig',this)">
+      <span class="nav-ico">≈</span><span class="nav-lbl">Sig Parser</span>
+    </button>
+    <button class="nav" onclick="goto('pharmacy',this)">
+      <span class="nav-ico">⊕</span><span class="nav-lbl">Pharmacy</span>
+    </button>
+    <button class="nav" onclick="goto('eligibility',this)">
+      <span class="nav-ico">◑</span><span class="nav-lbl">Eligibility</span>
+    </button>
+    <button class="nav" onclick="goto('priorauth',this)">
+      <span class="nav-ico">◧</span><span class="nav-lbl">Prior Auth</span>
+      <span class="nav-badge amber">47</span>
+    </button>
+  </div>
+
+  <div class="sb-footer">
+    <button class="nav" style="color:var(--t3)">
+      <span class="nav-ico">⚙</span><span class="nav-lbl">Settings</span>
+    </button>
+    <div style="padding:8px 10px;font-size:9px;color:var(--t4)">
+      Orchestrator <span class="dot dot-g" style="display:inline-block;margin:0 3px"></span> Online
+      &nbsp;·&nbsp; MongoDB <span class="dot dot-g" style="display:inline-block;margin:0 3px"></span> Connected
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════════════════════
+     MAIN
+══════════════════════════════════════════════════════ -->
+<div class="main">
+
+  <!-- Topbar -->
+  <div class="top">
+    <div class="top-title-wrap">
+      <div class="top-title" id="page-title">Dashboard</div>
+      <div class="top-sub" id="page-sub">April 30, 2026 · Real-time eRx processing</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <div class="dot dot-g pulse"></div>
+      <span style="font-size:10px;color:var(--t3)">LangGraph live</span>
+    </div>
+    <div style="display:flex;gap:8px">
+      <button class="btn btn-ghost">Export</button>
+      <button class="btn btn-primary" onclick="goto('orders2',null)">+ New eRx</button>
+    </div>
+  </div>
+
+  <!-- Content area -->
+  <div class="content" id="content">
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: DASHBOARD
+════════════════════════════════════════════════════ -->
+<div class="page active" id="pg-dashboard">
+  <div class="stats">
+    <div class="stat c-o"><div class="stat-lbl">Processed Today</div>
+      <div class="stat-val" id="s-proc">1,284</div>
+      <div class="stat-delta"><span class="up">↑ 8.3%</span> vs yesterday</div></div>
+    <div class="stat c-b"><div class="stat-lbl">Active Orders</div>
+      <div class="stat-val">342</div>
+      <div class="stat-delta"><span class="up">12</span> in-flight now</div></div>
+    <div class="stat c-g"><div class="stat-lbl">Avg Process Time</div>
+      <div class="stat-val">1.4s</div>
+      <div class="stat-delta">p95 <span class="up">2.1s</span></div></div>
+    <div class="stat c-r"><div class="stat-lbl">PA Pending</div>
+      <div class="stat-val" style="color:var(--amber)">47</div>
+      <div class="stat-delta"><span class="down">↑ 5</span> since 9am</div></div>
+  </div>
+
+  <div class="grid-3-1">
+    <!-- Orders table -->
+    <div class="panel">
+      <div class="ph">
+        <span style="font-size:13px">◈</span>
+        <span class="ph-title">Live Order Queue</span>
+        <span class="live-badge">● LIVE</span>
+        <div class="ph-actions">
+          <button class="btn btn-ghost btn-sm">View all</button>
+        </div>
+      </div>
+      <div class="fbar">
+        <select class="fsel"><option>All Status</option><option>Verifying</option><option>Routing</option><option>PA Required</option><option>Dispensed</option></select>
+        <input class="finp" placeholder="Search patient, drug, order ID…">
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Order ID</th><th>Patient</th><th>Drug</th><th>Stage</th><th>Status</th></tr></thead>
+        <tbody id="queue-tbody">
+          <tr onclick="goto('orders2',null)"><td class="mono">RX-00481</td><td>Sarah M.</td><td>Lisinopril 10mg</td><td><span class="mcp">eligibility</span></td><td><span class="badge b-info">Verifying</span></td></tr>
+          <tr onclick="goto('orders2',null)"><td class="mono">RX-00482</td><td>James K.</td><td>Metformin 500mg</td><td><span class="mcp">pharmacy</span></td><td><span class="badge b-success">Routing</span></td></tr>
+          <tr class="sel" onclick="goto('orders2',null)"><td class="mono">RX-00483</td><td>Aisha T.</td><td>Humira 40mg</td><td><span class="mcp">prior-auth</span></td><td><span class="badge b-warning">PA Required</span></td></tr>
+          <tr onclick="goto('drug',null)"><td class="mono">RX-00484</td><td>Robert C.</td><td>Atorvastatin 20mg</td><td><span class="mcp">drug</span></td><td><span class="badge b-error">Interaction ⚠</span></td></tr>
+          <tr onclick="goto('orders2',null)"><td class="mono">RX-00485</td><td>Maria L.</td><td>Sertraline 50mg</td><td><span class="mcp">dispensed</span></td><td><span class="badge b-success">Dispensed ✓</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Right column -->
+    <div class="col">
+      <!-- Inline order detail -->
+      <div class="panel">
+        <div class="ph"><span class="ph-title">RX-00483</span><span class="badge b-warning">PA Required</span></div>
+        <div class="ds">
+          <div class="ds-key" style="margin-bottom:8px">LangGraph Pipeline</div>
+          <div class="pipeline">
+            <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+            <div class="pipe done">✓ Provider</div><div class="pipe-arr">→</div>
+            <div class="pipe done">✓ Drug</div><div class="pipe-arr">→</div>
+            <div class="pipe done">✓ Elig.</div><div class="pipe-arr">→</div>
+            <div class="pipe active pulse">⟳ PA</div><div class="pipe-arr">→</div>
+            <div class="pipe">Pharmacy</div>
+          </div>
+        </div>
+        <div class="ds">
+          <div class="dg2">
+            <div><div class="ds-key">Patient</div><div class="ds-val">Aisha T. (MBI ••••4821)</div></div>
+            <div><div class="ds-key">Prescriber</div><div class="ds-val">Dr. K. Shah NPI 1234567890</div></div>
+            <div><div class="ds-key">Drug (NDC)</div><div class="ds-val">Humira 40mg</div></div>
+            <div><div class="ds-key">Formulary</div><div class="ds-val"><span class="badge b-warning">Tier 4 — PA</span></div></div>
+          </div>
+        </div>
+      </div>
+      <!-- Activity feed -->
+      <div class="panel" style="flex:1;overflow:hidden">
+        <div class="ph"><span class="ph-title">Agent Activity</span><span class="live-badge">● SSE</span></div>
+        <div id="act-feed" style="overflow:auto;max-height:180px">
+          <div class="act-item"><div class="act-ico" style="background:var(--teal-lt);color:var(--teal)">◎</div><div><div class="act-title">prior_auth › submit_pa <span class="mcp">PA#29481</span></div><div class="act-meta">0.3s · RX-00483 · Aetna portal</div></div></div>
+          <div class="act-item"><div class="act-ico" style="background:var(--green-lt);color:var(--green)">✓</div><div><div class="act-title">eligibility › check_coverage <span class="badge b-success" style="font-size:8px">covered</span></div><div class="act-meta">142ms · RX-00481 · BlueCross</div></div></div>
+          <div class="act-item"><div class="act-ico" style="background:var(--red-lt);color:var(--red)">⚠</div><div><div class="act-title">drug › check_interactions <span class="badge b-error" style="font-size:8px">MAJOR</span></div><div class="act-meta">89ms · RX-00484 · Warfarin × Atorva</div></div></div>
+          <div class="act-item"><div class="act-ico" style="background:var(--blue-lt);color:var(--blue)">◎</div><div><div class="act-title">pharmacy › route_prescription <span class="mcp">CVS#4821</span></div><div class="act-meta">210ms · RX-00482 · In-network</div></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /dashboard -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: AGENT MONITOR
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-agents">
+  <div class="panel">
+    <div class="ph"><span class="ph-title">Domain MCP Servers — 9/9 Online</span><span class="badge b-success">All Healthy</span></div>
+    <div class="agent-grid">
+      <div class="ag" onclick="goto('patient',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Patient</div><span class="mcp ag-port">:8101</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>84ms</strong></div><div class="ag-stat">calls <strong>1.2k</strong></div><div class="ag-stat">errors <strong>0</strong></div></div><div class="ag-tools" style="margin-top:4px">patient_lookup · patient_validate · create · allergies</div></div>
+      <div class="ag" onclick="goto('provider',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Provider</div><span class="mcp ag-port">:8102</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>95ms</strong></div><div class="ag-stat">calls <strong>892</strong></div><div class="ag-stat">errors <strong>0</strong></div></div><div class="ag-tools" style="margin-top:4px">provider_lookup · validate · affiliations · supervision</div></div>
+      <div class="ag" onclick="goto('prescriber',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Prescriber</div><span class="mcp ag-port">:8103</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>211ms</strong></div><div class="ag-stat">calls <strong>788</strong></div><div class="ag-stat">errors <strong>2</strong></div></div><div class="ag-tools" style="margin-top:4px">validate_dea · state_license · epcs · pdmp_check</div></div>
+      <div class="ag" onclick="goto('orders2',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Orders</div><span class="mcp ag-port">:8104</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>165ms</strong></div><div class="ag-stat">calls <strong>2.1k</strong></div><div class="ag-stat">errors <strong>1</strong></div></div><div class="ag-tools" style="margin-top:4px">create · submit · refill · cancel · status</div></div>
+      <div class="ag" onclick="goto('drug',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Drug</div><span class="mcp ag-port">:8105</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>93ms</strong></div><div class="ag-stat">calls <strong>3.4k</strong></div><div class="ag-stat">errors <strong>0</strong></div></div><div class="ag-tools" style="margin-top:4px">lookup · check_interactions · formulary · schedule</div></div>
+      <div class="ag" onclick="goto('sig',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Sig</div><span class="mcp ag-port">:8106</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>47ms</strong></div><div class="ag-stat">calls <strong>1.1k</strong></div><div class="ag-stat">errors <strong>3</strong></div></div><div class="ag-tools" style="margin-top:4px">parse_sig · validate_sig · generate_label_text</div></div>
+      <div class="ag warn-ag" onclick="goto('eligibility',null)"><div class="ag-top"><div class="dot dot-o pulse"></div><div class="ag-name">Eligibility</div><span class="mcp ag-port">:8107</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong style="color:var(--amber)">1.8s</strong></div><div class="ag-stat">calls <strong>654</strong></div><div class="ag-stat">errors <strong style="color:var(--amber)">7</strong></div></div><div class="ag-tools" style="margin-top:4px">check_eligibility · formulary_status · copay · gap</div></div>
+      <div class="ag" onclick="goto('pharmacy',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Pharmacy</div><span class="mcp ag-port">:8108</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>178ms</strong></div><div class="ag-stat">calls <strong>788</strong></div><div class="ag-stat">errors <strong>0</strong></div></div><div class="ag-tools" style="margin-top:4px">find_pharmacy · route · dispense_status · transfer</div></div>
+      <div class="ag" onclick="goto('priorauth',null)"><div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Prior Auth</div><span class="mcp ag-port">:8109</span></div><div class="ag-stats"><div class="ag-stat">p95 <strong>320ms</strong></div><div class="ag-stat">calls <strong>201</strong></div><div class="ag-stat">errors <strong>0</strong></div></div><div class="ag-tools" style="margin-top:4px">determine_pa · auto_approval · submit · get_status</div></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="ph"><span class="ph-title">LangGraph — Active Workflows</span><span class="live-badge">● SSE stream</span></div>
+    <div class="lg-workflow">
+      <div class="lg-row">
+        <span class="lg-id">RX-00486</span>
+        <div class="lg-nodes">
+          <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Provider</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Drug</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Sig</div><div class="pipe-arr">→</div>
+          <div class="pipe active pulse">⟳ Eligibility 340ms</div><div class="pipe-arr">→</div>
+          <div class="pipe">Pharmacy</div>
+        </div>
+      </div>
+      <div class="lg-row">
+        <span class="lg-id">RX-00487</span>
+        <div class="lg-nodes">
+          <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+          <div class="pipe paused">⏸ Supervisor Sign-off</div>
+        </div>
+        <div class="lg-action" style="margin-left:10px;display:flex;gap:6px">
+          <button class="btn btn-outline btn-sm">Approve</button>
+          <button class="btn btn-danger btn-sm">Reject</button>
+        </div>
+      </div>
+      <div class="lg-row">
+        <span class="lg-id">RX-00488</span>
+        <div class="lg-nodes">
+          <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Provider</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Drug</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Sig</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Prescriber</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Eligibility</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ PA</div><div class="pipe-arr">→</div>
+          <div class="pipe active pulse">⟳ Pharmacy</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /agents -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: LOGS
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-logs">
+  <div class="panel">
+    <div class="ph">
+      <span class="ph-title">structlog Viewer — MongoDB app_logs</span>
+      <span class="badge b-neutral" style="font-family:var(--mono);font-size:9px">30-day TTL</span>
+      <div class="ph-actions"><span style="font-size:10px;color:var(--t3)">Auto-refresh 5s via HTMX</span></div>
+    </div>
+    <div class="fbar">
+      <select class="fsel"><option>All Levels</option><option>INFO</option><option>WARNING</option><option>ERROR</option></select>
+      <select class="fsel"><option>All Services</option><option>orchestrator</option><option>mcp-patient</option><option>mcp-provider</option><option>mcp-prescriber</option><option>mcp-drug</option><option>mcp-eligibility</option><option>mcp-prior-auth</option></select>
+      <select class="fsel"><option>Last 1 hour</option><option>Last 6 hours</option><option>Last 24 hours</option><option>Last 7 days</option></select>
+      <input class="finp" placeholder="Search message, order_id, patient_id_hash…">
+      <button class="btn btn-ghost btn-sm">Refresh</button>
+    </div>
+    <div class="log-feed" id="log-feed" style="max-height:380px;overflow:auto">
+      <div class="log-row"><span class="log-time">09:41:22</span><span class="log-lvl info">INFO</span><span class="log-svc">eligibility</span><span class="log-msg">check payer=aetna status=covered duration_ms=142 order_id=RX-00481</span></div>
+      <div class="log-row"><span class="log-time">09:41:21</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-drug</span><span class="log-msg">lookup_drug ndc=00074-9374-02 cache=miss rxcui=2056907 ms=31</span></div>
+      <div class="log-row" style="background:rgba(229,57,53,.05)"><span class="log-time">09:41:20</span><span class="log-lvl error">ERROR</span><span class="log-svc">mcp-drug</span><span class="log-msg">interaction severity=MAJOR drug_a=warfarin drug_b=atorvastatin order_id=RX-00484</span></div>
+      <div class="log-row"><span class="log-time">09:41:19</span><span class="log-lvl info">INFO</span><span class="log-svc">orchestrator</span><span class="log-msg">langgraph fan_out order_id=RX-00486 nodes=[patient,provider,drug,sig] parallel=true</span></div>
+      <div class="log-row" style="background:rgba(245,158,11,.04)"><span class="log-time">09:41:18</span><span class="log-lvl warn">WARN</span><span class="log-svc">eligibility</span><span class="log-msg">pbm_slow payer=express_scripts duration_ms=1820 threshold=800 retry=1</span></div>
+      <div class="log-row"><span class="log-time">09:41:17</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-pharmacy</span><span class="log-msg">route_prescription order_id=RX-00482 pharmacy=CVS#4821 in_network=true ms=210</span></div>
+      <div class="log-row"><span class="log-time">09:41:16</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-prior-auth</span><span class="log-msg">submit_pa order_id=RX-00483 pa_id=29481 payer=aetna status=submitted</span></div>
+      <div class="log-row"><span class="log-time">09:41:15</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-patient</span><span class="log-msg">patient_lookup patient_id_hash=8f2a91 found=true duration_ms=22 audit=logged</span></div>
+      <div class="log-row"><span class="log-time">09:41:14</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-provider</span><span class="log-msg">provider_validate npi=1234567890 oig_clear=true affils=2 supervision=false ms=95</span></div>
+      <div class="log-row"><span class="log-time">09:41:13</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-prescriber</span><span class="log-msg">validate_dea dea=AB1234563 state=GA active=true schedule=[II,III,IV,V] ms=211</span></div>
+      <div class="log-row"><span class="log-time">09:41:12</span><span class="log-lvl info">INFO</span><span class="log-svc">gateway</span><span class="log-msg">POST /api/erx status=202 duration_ms=4 ip=10.0.0.12 order_id=RX-00483</span></div>
+    </div>
+    <div style="padding:7px 14px;border-top:1px solid var(--bg-border);display:flex;gap:14px;font-size:10px;color:var(--t3)">
+      <span>Showing 12 of <strong style="color:var(--t2)">14,831</strong> entries</span>
+      <span>·</span><span class="up">12,940 INFO</span>
+      <span>·</span><span style="color:var(--amber)">1,720 WARN</span>
+      <span>·</span><span class="down">171 ERROR</span>
+    </div>
+  </div>
+</div><!-- /logs -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: PATIENT DOMAIN
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-patient">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Patient Search</span><span class="mcp">patient › patient_search</span></div>
+      <div class="fbar"><input class="finp" placeholder="Name, MBI, DOB…" value="Smith"><button class="btn btn-primary btn-sm" style="margin-left:4px">Search</button></div>
+      <table class="tbl">
+        <thead><tr><th>Name</th><th>DOB</th><th>MBI</th><th>Status</th><th>Allergies</th></tr></thead>
+        <tbody>
+          <tr class="sel"><td>Smith, Sarah A.</td><td class="mono">1982-04-12</td><td class="mono">1EG4-TE5-MK72</td><td><span class="badge b-success">Active</span></td><td><span class="badge b-error">Pen (1)</span></td></tr>
+          <tr><td>Smith, Sarah B.</td><td class="mono">1982-04-12</td><td class="mono">2AB1-CD3-NP91</td><td><span class="badge b-success">Active</span></td><td><span class="badge b-neutral">None</span></td></tr>
+          <tr><td>Smith, James R.</td><td class="mono">1975-11-03</td><td class="mono">3XZ9-FG2-QR44</td><td><span class="badge b-neutral">Inactive</span></td><td><span class="badge b-warning">NSAID (2)</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Sarah A. Smith — Patient Detail</span><span class="badge b-success">Active</span></div>
+      <div class="ds">
+        <div class="dg2">
+          <div><div class="ds-key">MBI</div><div class="ds-val mono">1EG4-TE5-MK72</div></div>
+          <div><div class="ds-key">DOB / Gender</div><div class="ds-val">1982-04-12 · F</div></div>
+          <div><div class="ds-key">Insurance</div><div class="ds-val">BlueCross PPO</div></div>
+          <div><div class="ds-key">Member ID</div><div class="ds-val mono">BCB-88412</div></div>
+          <div><div class="ds-key">Address</div><div class="ds-val">123 Main St, Atlanta GA 30301</div></div>
+          <div><div class="ds-key">Phone</div><div class="ds-val">••• ••• 4821 (encrypted)</div></div>
+        </div>
+      </div>
+      <div class="ds">
+        <div class="ds-key" style="margin-bottom:8px">Allergies <span class="badge b-error" style="margin-left:4px">1 Severe</span></div>
+        <div style="background:var(--red-lt);border:1px solid rgba(229,57,53,.3);border-radius:var(--r2);padding:10px 12px">
+          <div style="font-size:11px;font-weight:700;color:var(--red)">⚠ Penicillin — Severe (Anaphylaxis)</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">Onset: 2005-03-15 · Documented by Dr. Shah</div>
+        </div>
+      </div>
+      <div class="ds"><div class="ph-actions"><button class="btn btn-ghost btn-sm">Edit</button><button class="btn btn-ghost btn-sm">View Orders</button><button class="btn btn-outline btn-sm">Audit Log</button></div></div>
+    </div>
+  </div>
+</div><!-- /patient -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: PROVIDER DOMAIN
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-provider">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Provider Lookup</span><span class="mcp">provider › provider_lookup</span></div>
+      <div class="fbar">
+        <input class="finp" placeholder="NPI or Provider Name…" value="1234567890">
+        <select class="fsel"><option>Individual (Type 1)</option><option>Organization (Type 2)</option></select>
+        <button class="btn btn-primary btn-sm">Lookup</button>
+      </div>
+      <div style="padding:14px">
+        <div style="background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r2);padding:12px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+            <div style="width:40px;height:40px;border-radius:50%;background:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:16px">KS</div>
+            <div>
+              <div style="font-size:14px;font-weight:700">Dr. Kevin Shah, MD</div>
+              <div style="font-size:10px;color:var(--t3)">NPI: 1234567890 · Internal Medicine · 207R00000X</div>
+            </div>
+            <span class="badge b-success" style="margin-left:auto">Active</span>
+          </div>
+          <div class="dg2" style="gap:8px">
+            <div><div class="ds-key">OIG Exclusion</div><div class="ds-val" style="color:var(--green)">✓ Clear</div></div>
+            <div><div class="ds-key">NPI Type</div><div class="ds-val">1 — Individual</div></div>
+            <div><div class="ds-key">Primary Practice</div><div class="ds-val">Emory Medical Group</div></div>
+            <div><div class="ds-key">Supervision Req.</div><div class="ds-val" style="color:var(--green)">No — Independent MD</div></div>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <div class="ds-key" style="margin-bottom:8px">Affiliations</div>
+          <div style="background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r2);overflow:hidden">
+            <table class="tbl">
+              <thead><tr><th>Organization</th><th>Org NPI</th><th>Role</th><th>Since</th><th>Primary</th></tr></thead>
+              <tbody>
+                <tr><td>Emory Medical Group</td><td class="mono">1987654321</td><td>Attending</td><td>2019-03-01</td><td><span class="badge b-success">Yes</span></td></tr>
+                <tr><td>Emory Hospital</td><td class="mono">1876543210</td><td>Attending</td><td>2019-03-01</td><td><span class="badge b-neutral">No</span></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Supervision Check</span><span class="mcp">provider › requires_supervision</span></div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div class="form-grid">
+          <div class="form-group"><div class="form-label">Provider NPI</div><input class="form-input" value="9988776655"></div>
+          <div class="form-group"><div class="form-label">Drug Schedule</div><select class="form-input"><option>Schedule II</option><option>Schedule III</option><option>Non-controlled</option></select></div>
+        </div>
+        <div style="background:var(--amber-lt);border:1px solid rgba(245,158,11,.3);border-radius:var(--r2);padding:12px">
+          <div style="font-size:11px;font-weight:700;color:var(--amber);margin-bottom:6px">⚠ Supervision Required</div>
+          <div style="font-size:10px;color:var(--t2)">Provider: Jennifer Lee, PA-C (NPI: 9988776655)<br>Role: Physician Assistant — Schedule II requires MD co-sign<br>Supervising MD: Dr. Kevin Shah (NPI: 1234567890)</div>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn btn-outline btn-sm">Notify Supervisor</button>
+            <button class="btn btn-ghost btn-sm">Override (Admin)</button>
+          </div>
+        </div>
+        <div style="font-size:10px;color:var(--t3)">LangGraph graph will pause at <span class="mcp">supervisor_review</span> node and await co-sign before proceeding to Prescriber validation.</div>
+      </div>
+    </div>
+  </div>
+</div><!-- /provider -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: PRESCRIBER DOMAIN
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-prescriber">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Prescribing Authority Check</span><span class="mcp">prescriber › get_prescribing_authority</span></div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:10px">
+        <div class="form-grid">
+          <div class="form-group"><div class="form-label">NPI</div><input class="form-input" value="1234567890"></div>
+          <div class="form-group"><div class="form-label">State</div><input class="form-input" value="Georgia"></div>
+          <div class="form-group"><div class="form-label">Drug NDC</div><input class="form-input" value="10148-0008-01"></div>
+          <div class="form-group"><div class="form-label">Schedule</div><input class="form-input" value="Schedule II" readonly style="color:var(--t3)"></div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--green-lt);border:1px solid rgba(0,168,107,.25);border-radius:var(--r1)">
+            <span style="color:var(--green);font-size:14px">✓</span>
+            <div><div style="font-size:11px;font-weight:700">DEA Registration</div><div style="font-size:10px;color:var(--t2)">DEA# AB1234563 · GA · Schedules II–V · Expires 2027-06</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--green-lt);border:1px solid rgba(0,168,107,.25);border-radius:var(--r1)">
+            <span style="color:var(--green);font-size:14px">✓</span>
+            <div><div style="font-size:11px;font-weight:700">State License</div><div style="font-size:10px;color:var(--t2)">GA Medical License #12345 · Active · Expires 2026-12 · No board actions</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--green-lt);border:1px solid rgba(0,168,107,.25);border-radius:var(--r1)">
+            <span style="color:var(--green);font-size:14px">✓</span>
+            <div><div style="font-size:11px;font-weight:700">EPCS Enrolled</div><div style="font-size:10px;color:var(--t2)">Enrolled since 2021-03-15 · Surescripts verified</div></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;padding:8px 10px;background:var(--green-lt);border:1px solid rgba(0,168,107,.25);border-radius:var(--r1)">
+            <span style="color:var(--green);font-size:14px">✓</span>
+            <div><div style="font-size:11px;font-weight:700">PDMP Clear</div><div style="font-size:10px;color:var(--t2)">No flags for this patient in Georgia PDMP · Checked 09:41:10</div></div>
+          </div>
+        </div>
+        <div style="background:var(--green-lt);border:1px solid rgba(0,168,107,.3);border-radius:var(--r2);padding:10px 12px;text-align:center">
+          <div style="font-size:13px;font-weight:700;color:var(--green)">✓ AUTHORIZED</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">Dr. Shah may e-prescribe Schedule II in Georgia</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">PDMP History</span><span class="mcp">prescriber › pdmp_check</span></div>
+      <div style="padding:14px">
+        <div style="font-size:10px;color:var(--t3);margin-bottom:10px">Patient: Aisha T. (hash: 8f2a91) · State: Georgia · Last 12 months</div>
+        <table class="tbl">
+          <thead><tr><th>Drug</th><th>Schedule</th><th>Prescriber</th><th>Date</th><th>Days Supply</th></tr></thead>
+          <tbody>
+            <tr><td>Oxycodone 10mg</td><td><span class="badge b-error">Sched II</span></td><td>Dr. Shah</td><td>2025-11-12</td><td>30</td></tr>
+            <tr><td>Alprazolam 0.5mg</td><td><span class="badge b-warning">Sched IV</span></td><td>Dr. Lee</td><td>2025-09-01</td><td>30</td></tr>
+          </tbody>
+        </table>
+        <div style="margin-top:8px;font-size:10px;color:var(--green)">✓ No overlapping prescriptions or early refills detected</div>
+      </div>
+    </div>
+  </div>
+</div><!-- /prescriber -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: ORDER DETAIL
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-orders2">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">RX-00483 — Prescription Order</span><span class="badge b-warning">PA Required</span></div>
+      <div class="ds">
+        <div class="ds-key" style="margin-bottom:8px">LangGraph Workflow State</div>
+        <div class="pipeline">
+          <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Provider</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Prescriber</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Drug</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Sig</div><div class="pipe-arr">→</div>
+          <div class="pipe done">✓ Eligibility</div><div class="pipe-arr">→</div>
+          <div class="pipe active pulse">⟳ Prior Auth</div><div class="pipe-arr">→</div>
+          <div class="pipe">Pharmacy</div>
+        </div>
+      </div>
+      <div class="ds"><div class="dg2">
+        <div><div class="ds-key">Patient</div><div class="ds-val">Aisha T. (MBI ••••4821)</div></div>
+        <div><div class="ds-key">Provider (Ordering)</div><div class="ds-val">Jennifer Lee PA-C</div></div>
+        <div><div class="ds-key">Prescriber (Signing)</div><div class="ds-val">Dr. K. Shah NPI 1234567890</div></div>
+        <div><div class="ds-key">Drug (NDC)</div><div class="ds-val">Humira 40mg/0.4ml <span class="mono" style="font-size:9px">00074-9374-02</span></div></div>
+        <div><div class="ds-key">Sig</div><div class="ds-val">1 inj SQ q2wk</div></div>
+        <div><div class="ds-key">Qty / Days</div><div class="ds-val">2 syringes / 28 days</div></div>
+        <div><div class="ds-key">Refills</div><div class="ds-val">5 (remaining: 5)</div></div>
+        <div><div class="ds-key">Payer</div><div class="ds-val">Aetna / Express Scripts PBM</div></div>
+      </div></div>
+      <div class="ds">
+        <div class="ds-key" style="margin-bottom:6px">Agent Reasoning Trace</div>
+        <div class="code" style="max-height:120px;overflow:auto;font-size:9px">
+<span class="c-cm"># LangGraph node outputs — appended to order.agent_trace</span>
+<span class="c-fn">patient_node</span>    → verified  id_hash=8f2a91  ms=<span class="c-num">22</span>
+<span class="c-fn">provider_node</span>   → affil=Emory  supervision=<span class="c-num">true</span>  supervisor=Shah
+<span class="c-fn">drug_node</span>       → tier=<span class="c-num">4</span>  formulary=PA_REQUIRED  interactions=<span class="c-num">0</span>
+<span class="c-fn">sig_node</span>        → parsed  route=SQ  freq=q2wk  valid=<span class="c-num">true</span>
+<span class="c-fn">prescriber_node</span> → DEA=valid  license=valid  EPCS=enrolled
+<span class="c-fn">eligibility_node</span>→ covered  tier=<span class="c-num">4</span>  requires_pa=<span class="c-kw">true</span>  copay=<span class="c-num">$250</span>
+<span class="c-fn">prior_auth_node</span> → <span class="c-str">submitted</span>  pa_id=<span class="c-num">29481</span>  <span class="c-cm">awaiting payer…</span>
+        </div>
+      </div>
+    </div>
+    <div class="col">
+      <div class="panel">
+        <div class="ph"><span class="ph-title">Order Status History</span></div>
+        <div style="padding:10px 14px;display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:8px;height:8px;border-radius:50%;background:var(--teal);margin-top:4px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:600">PA Submitted</div><div style="font-size:10px;color:var(--t3)">09:41:16 · mcp-prior-auth · PA#29481 → Aetna</div></div></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:4px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:600">Eligibility Verified</div><div style="font-size:10px;color:var(--t3)">09:41:14 · mcp-eligibility · Tier 4, PA required</div></div></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:4px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:600">Prescriber Authorized</div><div style="font-size:10px;color:var(--t3)">09:41:11 · mcp-prescriber · DEA+license+EPCS ✓</div></div></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:8px;height:8px;border-radius:50%;background:var(--green);margin-top:4px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:600">Drug Checked</div><div style="font-size:10px;color:var(--t3)">09:41:10 · mcp-drug · No interactions · Tier 4 formulary</div></div></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:8px;height:8px;border-radius:50%;background:var(--amber);margin-top:4px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:600">Supervisor Co-sign Required</div><div style="font-size:10px;color:var(--t3)">09:41:08 · mcp-provider · PA/NP + Schedule II → MD required</div></div></div>
+          <div style="display:flex;gap:10px;align-items:flex-start"><div style="width:8px;height:8px;border-radius:50%;background:var(--blue);margin-top:4px;flex-shrink:0"></div><div><div style="font-size:11px;font-weight:600">Submitted</div><div style="font-size:10px;color:var(--t3)">09:41:05 · gateway · Received from EHR integration</div></div></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><span class="ph-title">Actions</span></div>
+        <div style="padding:12px;display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm">Print</button>
+          <button class="btn btn-ghost btn-sm">Transfer</button>
+          <button class="btn btn-outline btn-sm" onclick="goto('priorauth',null)">View PA</button>
+          <button class="btn btn-danger btn-sm">Cancel Order</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /orders2 -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: DRUG & INTERACTIONS
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-drug">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Drug Interaction Alerts</span><span class="badge b-error">3 Active</span></div>
+      <div class="int-card">
+        <div class="int-top"><span class="int-sev sev-major">MAJOR</span><span class="int-drugs">Warfarin + Atorvastatin</span><span class="mcp">RX-00484</span></div>
+        <div class="int-desc">Atorvastatin may increase warfarin plasma levels by inhibiting CYP2C9 metabolism, significantly increasing bleeding risk. INR monitoring required. Prescriber acknowledgment needed to proceed.</div>
+        <div style="margin-top:8px;display:flex;gap:8px"><button class="btn btn-outline btn-sm">Notify Prescriber</button><button class="btn btn-ghost btn-sm">View Alternatives</button></div>
+      </div>
+      <div class="int-card">
+        <div class="int-top"><span class="int-sev sev-mod">MODERATE</span><span class="int-drugs">Sertraline + Tramadol</span><span class="mcp">RX-00487</span></div>
+        <div class="int-desc">Concurrent use increases risk of serotonin syndrome. Monitor for symptoms: agitation, confusion, rapid heart rate, high blood pressure, dilated pupils.</div>
+        <div style="margin-top:8px;display:flex;gap:8px"><button class="btn btn-ghost btn-sm">Acknowledge</button><button class="btn btn-ghost btn-sm">View Alternatives</button></div>
+      </div>
+      <div class="int-card">
+        <div class="int-top"><span class="int-sev sev-minor">MINOR</span><span class="int-drugs">Metoprolol + Diphenhydramine</span><span class="mcp">RX-00489</span></div>
+        <div class="int-desc">May enhance the adverse effects of metoprolol. Monitor blood pressure and heart rate. Clinical significance is generally low.</div>
+        <div style="margin-top:8px"><button class="btn btn-ghost btn-sm">Acknowledge</button></div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Drug Lookup</span><span class="mcp">drug › lookup_drug</span></div>
+      <div class="fbar"><input class="finp" placeholder="NDC, brand name, or generic name…" value="Humira"><button class="btn btn-primary btn-sm">Search</button></div>
+      <div style="padding:14px">
+        <div style="background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r2);padding:12px">
+          <div style="font-size:13px;font-weight:700;margin-bottom:4px">Humira® (adalimumab)</div>
+          <div style="font-size:10px;color:var(--t3);margin-bottom:10px">NDC: 00074-9374-02 · RxCUI: 2056907 · Manufacturer: AbbVie</div>
+          <div class="dg2" style="gap:8px">
+            <div><div class="ds-key">Form / Strength</div><div class="ds-val">40mg/0.4mL · SQ injection</div></div>
+            <div><div class="ds-key">DEA Schedule</div><div class="ds-val"><span class="badge b-neutral">Non-controlled</span></div></div>
+            <div><div class="ds-key">Specialty Drug</div><div class="ds-val"><span class="badge b-warning">Yes — Biologic</span></div></div>
+            <div><div class="ds-key">Formulary (Aetna)</div><div class="ds-val"><span class="badge b-error">Tier 4 — PA Req.</span></div></div>
+            <div><div class="ds-key">REMS Program</div><div class="ds-val">No</div></div>
+            <div><div class="ds-key">Cold Chain</div><div class="ds-val"><span class="badge b-warning">Required 2°–8°C</span></div></div>
+          </div>
+        </div>
+        <div style="margin-top:10px">
+          <div class="ds-key" style="margin-bottom:6px">Therapeutic Alternatives (Tier 2–3)</div>
+          <table class="tbl">
+            <thead><tr><th>Drug</th><th>Tier</th><th>PA Required</th></tr></thead>
+            <tbody>
+              <tr><td>Methotrexate 15mg</td><td><span class="badge b-success">Tier 2</span></td><td>No</td></tr>
+              <tr><td>Etanercept 50mg</td><td><span class="badge b-warning">Tier 3</span></td><td>Step therapy</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /drug -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: SIG PARSER
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-sig">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Sig Parser</span><span class="mcp">sig › parse_sig + validate_sig</span></div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div class="form-group"><div class="form-label">Free-text Sig Input</div><input class="form-input" value="Take 1 tablet by mouth twice daily with food for 30 days"></div>
+        <div class="form-group"><div class="form-label">Drug NDC (context)</div><input class="form-input" value="00093-0058-01 (Metformin 500mg)"></div>
+        <div style="background:var(--green-lt);border:1px solid rgba(0,168,107,.3);border-radius:var(--r2);padding:12px">
+          <div style="font-size:11px;font-weight:700;color:var(--green);margin-bottom:8px">✓ Valid — Parsed Successfully</div>
+          <div class="dg2" style="gap:8px">
+            <div><div class="ds-key">Dose Qty / Unit</div><div class="ds-val mono">1 TAB</div></div>
+            <div><div class="ds-key">Route</div><div class="ds-val mono">PO (by mouth)</div></div>
+            <div><div class="ds-key">Frequency</div><div class="ds-val mono">BID (twice daily)</div></div>
+            <div><div class="ds-key">Duration</div><div class="ds-val mono">30 days</div></div>
+            <div><div class="ds-key">Special Instruction</div><div class="ds-val">with food</div></div>
+            <div><div class="ds-key">Max Dose/Day</div><div class="ds-val">1000mg · Limit: 2550mg ✓</div></div>
+          </div>
+        </div>
+        <div class="form-group"><div class="form-label">Patient Label (English)</div>
+          <div style="background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r1);padding:8px 10px;font-size:11px">Take 1 tablet by mouth 2 times a day with food for 30 days.</div>
+        </div>
+        <div class="form-group"><div class="form-label">Patient Label (Español)</div>
+          <div style="background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r1);padding:8px 10px;font-size:11px">Tome 1 tableta por la boca 2 veces al día con comida por 30 días.</div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Sig Validation Failures</span><span class="badge b-error">2 Errors</span></div>
+      <div style="padding:12px;display:flex;flex-direction:column;gap:8px">
+        <div style="background:var(--red-lt);border:1px solid rgba(229,57,53,.3);border-radius:var(--r2);padding:10px 12px">
+          <div style="font-size:11px;font-weight:700;color:var(--red)">AMBIGUOUS_SIG — RX-00491</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">Input: "take as directed" — insufficient for structured sig. Prescriber clarification required.</div>
+        </div>
+        <div style="background:var(--amber-lt);border:1px solid rgba(245,158,11,.3);border-radius:var(--r2);padding:10px 12px">
+          <div style="font-size:11px;font-weight:700;color:var(--amber)">ROUTE_MISMATCH — RX-00492</div>
+          <div style="font-size:10px;color:var(--t2);margin-top:3px">Drug form: Tablet. Sig specifies route=SQ (subcutaneous). Route mismatch for oral solid dosage form.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /sig -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: PHARMACY
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-pharmacy">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Pharmacy Routing</span><span class="mcp">pharmacy › find_pharmacy · route_prescription</span></div>
+      <div class="fbar">
+        <input class="finp" placeholder="ZIP code or city…" value="30301">
+        <select class="fsel"><option>All Pharmacies</option><option>Specialty Only</option><option>24-Hour</option><option>In-Network Only</option></select>
+        <button class="btn btn-primary btn-sm">Search</button>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>Pharmacy</th><th>NCPDP</th><th>Miles</th><th>Network</th><th>Specialty</th><th></th></tr></thead>
+        <tbody>
+          <tr class="sel"><td>CVS Pharmacy #4821</td><td class="mono">0004821</td><td>0.8</td><td><span class="badge b-success">In-Net</span></td><td>No</td><td><button class="btn btn-primary btn-sm">Route</button></td></tr>
+          <tr><td>Walgreens #8812</td><td class="mono">0008812</td><td>1.2</td><td><span class="badge b-success">In-Net</span></td><td>No</td><td><button class="btn btn-outline btn-sm">Route</button></td></tr>
+          <tr><td>Kroger Pharmacy</td><td class="mono">0014521</td><td>2.1</td><td><span class="badge b-success">In-Net</span></td><td>No</td><td><button class="btn btn-outline btn-sm">Route</button></td></tr>
+          <tr><td>Accredo Specialty Rx</td><td class="mono">0088412</td><td>Remote</td><td><span class="badge b-success">In-Net</span></td><td><span class="badge b-orange">Specialty</span></td><td><button class="btn btn-outline btn-sm">Route</button></td></tr>
+        </tbody>
+      </table>
+      <div style="padding:8px 12px;font-size:10px;color:var(--amber);border-top:1px solid var(--bg-border)">⚠ Humira (biologic) requires specialty pharmacy accreditation. Only Accredo Specialty Rx is eligible for this drug.</div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Dispense Status Tracker</span><span class="mcp">pharmacy › get_dispense_status</span></div>
+      <table class="tbl">
+        <thead><tr><th>Order</th><th>Pharmacy</th><th>Routed</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td class="mono">RX-00482</td><td>CVS #4821</td><td>09:41:17</td><td><span class="badge b-success">Dispensed ✓</span></td></tr>
+          <tr><td class="mono">RX-00485</td><td>Walgreens #8812</td><td>09:38:44</td><td><span class="badge b-info">In Fill</span></td></tr>
+          <tr><td class="mono">RX-00479</td><td>Accredo</td><td>2026-04-29</td><td><span class="badge b-warning">Pending Delivery</span></td></tr>
+          <tr><td class="mono">RX-00471</td><td>CVS #4821</td><td>2026-04-28</td><td><span class="badge b-error">Returned — Stock</span></td></tr>
+        </tbody>
+      </table>
+      <div style="padding:8px 12px;font-size:10px;color:var(--t3);border-top:1px solid var(--bg-border)">Dispense status polled every 4 hours via MongoDB task_queue worker · Change Stream pushes updates to UI</div>
+    </div>
+  </div>
+</div><!-- /pharmacy -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: ELIGIBILITY
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-eligibility">
+  <div class="grid-2">
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Eligibility Check</span><span class="mcp">eligibility › check_eligibility</span></div>
+      <div style="padding:14px;display:flex;flex-direction:column;gap:12px">
+        <div class="form-grid">
+          <div class="form-group"><div class="form-label">Patient MBI</div><input class="form-input" value="1EG4-TE5-MK72"></div>
+          <div class="form-group"><div class="form-label">Drug NDC</div><input class="form-input" value="00074-9374-02"></div>
+          <div class="form-group"><div class="form-label">Payer ID</div><input class="form-input" value="Aetna (B0001)"></div>
+          <div class="form-group"><div class="form-label">PBM</div><input class="form-input" value="Express Scripts"></div>
+        </div>
+        <div class="elig-check" style="padding:0">
+          <div class="elig-row"><span class="elig-icon" style="color:var(--green)">✓</span><span class="elig-label">Coverage Status</span><span class="elig-val" style="color:var(--green)">Covered</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">Formulary Tier</span><span class="elig-val"><span class="badge b-error">Tier 4 — Specialty</span></span></div>
+          <div class="elig-row"><span class="elig-icon" style="color:var(--amber)">⚠</span><span class="elig-label">Prior Authorization</span><span class="elig-val" style="color:var(--amber)">Required</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">Step Therapy</span><span class="elig-val">MTX or Etanercept first</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">Patient Copay</span><span class="elig-val">$250 / fill (after PA)</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">Deductible Remaining</span><span class="elig-val">$1,200.00</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">Quantity Limit</span><span class="elig-val">2 syringes / 28 days</span></div>
+          <div class="elig-row"><span class="elig-icon" style="color:var(--green)">✓</span><span class="elig-label">Coverage Gap (Part D)</span><span class="elig-val" style="color:var(--green)">Not in gap</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">PBM Reference</span><span class="elig-val mono" style="font-size:10px">ESI-20260430-884211</span></div>
+          <div class="elig-row"><span class="elig-icon">◈</span><span class="elig-label">Result TTL</span><span class="elig-val" style="color:var(--t3)">Cached 24h · Expires 2026-05-01 09:41</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="ph"><span class="ph-title">Formulary Alternatives</span><span class="mcp">eligibility › get_alternatives</span></div>
+      <div style="padding:14px">
+        <div style="font-size:10px;color:var(--t3);margin-bottom:10px">Lower-tier alternatives for Humira 40mg under Aetna formulary</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          <div style="background:var(--green-lt);border:1px solid rgba(0,168,107,.25);border-radius:var(--r2);padding:10px 12px">
+            <div style="font-size:11px;font-weight:700">Methotrexate 15mg (oral)</div>
+            <div style="display:flex;gap:12px;margin-top:4px">
+              <span class="badge b-success">Tier 2</span><span style="font-size:10px;color:var(--t2)">Copay: $15 · No PA</span>
+            </div>
+          </div>
+          <div style="background:var(--amber-lt);border:1px solid rgba(245,158,11,.25);border-radius:var(--r2);padding:10px 12px">
+            <div style="font-size:11px;font-weight:700">Etanercept 50mg (Enbrel)</div>
+            <div style="display:flex;gap:12px;margin-top:4px">
+              <span class="badge b-warning">Tier 3</span><span style="font-size:10px;color:var(--t2)">Copay: $80 · Step therapy</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div><!-- /eligibility -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: PRIOR AUTH
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-priorauth">
+  <div class="panel" style="margin-bottom:0">
+    <div class="ph">
+      <span class="ph-title">Prior Auth Tracker</span>
+      <span class="badge b-warning">47 Active</span>
+      <div class="ph-actions"><button class="btn btn-ghost btn-sm">Export</button><button class="btn btn-primary btn-sm" style="margin-left:4px">+ New PA</button></div>
+    </div>
+    <div class="kanban">
+      <div class="kb-col">
+        <div class="kb-head submitted">Submitted (12)</div>
+        <div class="kb-card" onclick="showPADetail()">
+          <div class="kb-drug">Humira 40mg</div>
+          <div class="kb-patient">Aisha T.</div>
+          <div class="kb-payer">Aetna · Express Scripts</div>
+          <div class="kb-meta"><span class="badge b-info" style="font-size:8px">2h ago</span><span class="mcp" style="font-size:8px">PA#29481</span></div>
+        </div>
+        <div class="kb-card">
+          <div class="kb-drug">Keytruda 200mg</div>
+          <div class="kb-patient">Marcus W.</div>
+          <div class="kb-payer">UnitedHealth · OptumRx</div>
+          <div class="kb-meta"><span class="badge b-info" style="font-size:8px">4h ago</span></div>
+        </div>
+        <div class="kb-card">
+          <div class="kb-drug">Dupixent 300mg</div>
+          <div class="kb-patient">Lisa P.</div>
+          <div class="kb-payer">BCBS · Caremark</div>
+          <div class="kb-meta"><span class="badge b-info" style="font-size:8px">6h ago</span></div>
+        </div>
+      </div>
+      <div class="kb-col">
+        <div class="kb-head pending">Pending Info (18)</div>
+        <div class="kb-card">
+          <div class="kb-drug">Enbrel 50mg</div>
+          <div class="kb-patient">Robert C.</div>
+          <div class="kb-payer">UHC · OptumRx</div>
+          <div class="kb-meta"><span class="badge b-warning" style="font-size:8px">⏱ 24h</span><span style="font-size:9px;color:var(--t3)">Step therapy docs needed</span></div>
+        </div>
+        <div class="kb-card" style="border-color:rgba(245,158,11,.3)">
+          <div class="kb-drug">Ozempic 1mg</div>
+          <div class="kb-patient">James K.</div>
+          <div class="kb-payer">Cigna · ESI</div>
+          <div class="kb-meta"><span class="badge b-error" style="font-size:8px">⏱ 70h</span></div>
+        </div>
+      </div>
+      <div class="kb-col">
+        <div class="kb-head approved">Approved (11)</div>
+        <div class="kb-card">
+          <div class="kb-drug">Keytruda 200mg</div>
+          <div class="kb-patient">Maria L.</div>
+          <div class="kb-payer">BCBS · Caremark</div>
+          <div class="kb-meta"><span class="badge b-success" style="font-size:8px">✓ Auto-approved</span></div>
+        </div>
+        <div class="kb-card">
+          <div class="kb-drug">Stelara 45mg</div>
+          <div class="kb-patient">Daniel R.</div>
+          <div class="kb-payer">Aetna</div>
+          <div class="kb-meta"><span class="badge b-success" style="font-size:8px">✓ 180 days</span></div>
+        </div>
+      </div>
+      <div class="kb-col">
+        <div class="kb-head denied">Denied / Appeal (6)</div>
+        <div class="kb-card" style="border-color:rgba(229,57,53,.3)">
+          <div class="kb-drug">Ozempic 2mg</div>
+          <div class="kb-patient">Sandra K.</div>
+          <div class="kb-payer">UHC</div>
+          <div class="kb-meta">
+            <button class="btn btn-danger btn-sm" style="font-size:8px;padding:2px 6px">Appeal</button>
+            <button class="btn btn-outline btn-sm" style="font-size:8px;padding:2px 6px">P2P</button>
+          </div>
+        </div>
+        <div class="kb-card" style="border-color:rgba(229,57,53,.3)">
+          <div class="kb-drug">Humira 40mg</div>
+          <div class="kb-patient">Paul M.</div>
+          <div class="kb-payer">Cigna</div>
+          <div class="kb-meta"><span class="badge b-orange" style="font-size:8px">P2P Scheduled</span></div>
+        </div>
+      </div>
+    </div>
+    <!-- PA Detail inline panel -->
+    <div id="pa-detail" style="display:none;border-top:1px solid var(--bg-border);padding:14px;background:var(--bg-surface)">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+        <div style="font-size:12px;font-weight:700">PA#29481 — Humira 40mg · Aisha T. · Aetna</div>
+        <span class="badge b-info">Submitted</span>
+        <button class="btn btn-ghost btn-sm" style="margin-left:auto" onclick="document.getElementById('pa-detail').style.display='none'">Close</button>
+      </div>
+      <div class="dg3" style="gap:12px">
+        <div><div class="ds-key">Criteria</div><div class="ds-val">Biologic — Tier 5 PA required per Aetna formulary</div></div>
+        <div><div class="ds-key">Step Therapy</div><div class="ds-val">MTX × 6 months (failure documented)</div></div>
+        <div><div class="ds-key">Auto-Approval</div><div class="ds-val" style="color:var(--red)">Not eligible — Tier 5 biologic</div></div>
+        <div><div class="ds-key">Submitted</div><div class="ds-val">2026-04-30 09:41 via CoverMyMeds</div></div>
+        <div><div class="ds-key">Expected Decision</div><div class="ds-val">72 business hours</div></div>
+        <div><div class="ds-key">Payer Reference</div><div class="ds-val mono">ATN-2026-884211</div></div>
+      </div>
+    </div>
+  </div>
+</div><!-- /priorauth -->
+
+<!-- ════════════════════════════════════════════════════
+     PAGE: ORDERS (full list)
+════════════════════════════════════════════════════ -->
+<div class="page" id="pg-orders">
+  <div class="panel">
+    <div class="ph"><span class="ph-title">All Orders</span><span class="badge b-neutral">342 Active</span>
+      <div class="ph-actions"><button class="btn btn-primary btn-sm">+ New eRx</button></div>
+    </div>
+    <div class="fbar">
+      <select class="fsel"><option>All Status</option><option>Draft</option><option>Submitted</option><option>Verifying</option><option>PA Required</option><option>Routing</option><option>Dispensed</option><option>Cancelled</option></select>
+      <select class="fsel"><option>All Agents</option><option>Patient</option><option>Drug</option><option>Eligibility</option><option>Prior Auth</option><option>Pharmacy</option></select>
+      <select class="fsel"><option>Today</option><option>Last 7 days</option><option>Last 30 days</option></select>
+      <input class="finp" placeholder="Search order ID, patient, drug…">
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Order ID</th><th>Patient</th><th>Drug</th><th>Prescriber</th><th>Current Agent</th><th>Status</th><th>Updated</th></tr></thead>
+      <tbody>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00483</td><td>Aisha T.</td><td>Humira 40mg</td><td>Dr. Shah</td><td><span class="mcp">prior-auth</span></td><td><span class="badge b-warning">PA Required</span></td><td class="mono" style="font-size:10px">09:41:16</td></tr>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00484</td><td>Robert C.</td><td>Atorvastatin 20mg</td><td>Dr. Lee</td><td><span class="mcp">drug</span></td><td><span class="badge b-error">Interaction ⚠</span></td><td class="mono" style="font-size:10px">09:41:20</td></tr>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00481</td><td>Sarah M.</td><td>Lisinopril 10mg</td><td>Dr. Shah</td><td><span class="mcp">eligibility</span></td><td><span class="badge b-info">Verifying</span></td><td class="mono" style="font-size:10px">09:41:22</td></tr>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00482</td><td>James K.</td><td>Metformin 500mg</td><td>Dr. Patel</td><td><span class="mcp">pharmacy</span></td><td><span class="badge b-success">Routing</span></td><td class="mono" style="font-size:10px">09:41:17</td></tr>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00485</td><td>Maria L.</td><td>Sertraline 50mg</td><td>Dr. Shah</td><td><span class="mcp">dispensed</span></td><td><span class="badge b-success">Dispensed ✓</span></td><td class="mono" style="font-size:10px">09:38:55</td></tr>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00480</td><td>Paul M.</td><td>Amoxicillin 500mg</td><td>Dr. Kim</td><td><span class="mcp">dispensed</span></td><td><span class="badge b-success">Dispensed ✓</span></td><td class="mono" style="font-size:10px">09:31:01</td></tr>
+        <tr onclick="goto('orders2',null)"><td class="mono">RX-00479</td><td>Linda W.</td><td>Adalimumab 40mg</td><td>Dr. Shah</td><td><span class="mcp">pharmacy</span></td><td><span class="badge b-info">In Fill</span></td><td class="mono" style="font-size:10px">09:12:44</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div><!-- /orders -->
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /shell -->
+
+<script>
+// ── Navigation ─────────────────────────────────────
+const pageMeta = {
+  dashboard:  ['Dashboard',            'April 30, 2026 · Real-time eRx processing'],
+  orders:     ['All Orders',           '342 active · Filter and manage prescriptions'],
+  orders2:    ['Order Detail',         'RX-00483 · Humira 40mg · Aisha T.'],
+  agents:     ['Agent Monitor',        '9 domain MCP servers · LangGraph workflows live'],
+  logs:       ['Log Viewer',           'structlog · MongoDB app_logs · 30-day TTL · Auto-refresh 5s'],
+  patient:    ['Patient Domain',       'MCP Server :8101 · patient_lookup · demographics · PHI'],
+  provider:   ['Provider Domain',      'MCP Server :8102 · NPI registry · affiliations · supervision'],
+  prescriber: ['Prescriber Domain',    'MCP Server :8103 · DEA · state license · EPCS · PDMP'],
+  drug:       ['Drug & Interactions',  'MCP Server :8105 · NDC lookup · interaction alerts · formulary'],
+  sig:        ['Sig Parser',           'MCP Server :8106 · NCPDP structured sig · safety validation'],
+  pharmacy:   ['Pharmacy',             'MCP Server :8108 · NCPDP routing · dispense tracking · specialty'],
+  eligibility:['Eligibility',          'MCP Server :8107 · PBM real-time check · formulary · copay'],
+  priorauth:  ['Prior Authorization',  'MCP Server :8109 · 47 active · Kanban · auto-approval · P2P'],
+};
+
+function goto(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  const el = document.getElementById('pg-' + page);
+  if (el) { el.classList.add('active'); el.style.animation='slidein .2s ease'; }
+
+  document.querySelectorAll('.nav').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+
+  const [title, sub] = pageMeta[page] || [page, ''];
+  document.getElementById('page-title').textContent = title;
+  document.getElementById('page-sub').textContent   = sub;
+
+  document.getElementById('content').scrollTop = 0;
+}
+
+function showPADetail() {
+  const d = document.getElementById('pa-detail');
+  d.style.display = d.style.display === 'none' ? 'block' : 'none';
+}
+
+// ── Simulated live data ────────────────────────────
+let procCount = 1284;
+setInterval(() => {
+  if (Math.random() > 0.5) {
+    procCount += Math.floor(Math.random() * 4);
+    const el = document.getElementById('s-proc');
+    if (el) el.textContent = procCount.toLocaleString();
+  }
+}, 3500);
+
+let queueCount = 12;
+const logMessages = [
+  ['info', 'mcp-patient',    'patient_lookup found=true duration_ms=19 audit=logged'],
+  ['info', 'orchestrator',   'langgraph node=eligibility order_id=RX-004' + (80+Math.floor(Math.random()*20)) + ' started'],
+  ['warn', 'eligibility',    'pbm_latency_high payer=united duration_ms=1340 threshold=800'],
+  ['info', 'mcp-drug',       'lookup_drug ndc=00093-0058-01 cache=hit ms=2'],
+  ['info', 'mcp-pharmacy',   'route selected pharmacy=Walgreens#8812 in_network=true ms=188'],
+  ['info', 'mcp-prescriber', 'validate_dea active=true schedules=[II,III,IV,V] ms=204'],
+  ['info', 'mcp-provider',   'oig_check clear=true affils=2 ms=91'],
+  ['info', 'mcp-sig',        'parse_sig route=PO freq=BID valid=true ms=44'],
+  ['info', 'mcp-prior-auth', 'auto_approval_check eligible=false reason=tier5_biologic'],
+];
+
+function addActivityEntry(icon, color, title, meta) {
+  const feed = document.getElementById('act-feed');
+  if (!feed) return;
+  const div = document.createElement('div');
+  div.className = 'act-item slidein';
+  div.innerHTML = `<div class="act-ico" style="background:${color}20;color:${color}">${icon}</div><div><div class="act-title">${title}</div><div class="act-meta">${meta}</div></div>`;
+  feed.prepend(div);
+  if (feed.children.length > 8) feed.removeChild(feed.lastChild);
+}
+
+function addLogRow() {
+  const feed = document.getElementById('log-feed');
+  if (!feed) return;
+  const [lvl, svc, msg] = logMessages[Math.floor(Math.random() * logMessages.length)];
+  const t = new Date().toTimeString().slice(0, 8);
+  const div = document.createElement('div');
+  div.className = 'log-row slidein';
+  if (lvl === 'warn') div.style.background = 'rgba(245,158,11,.04)';
+  div.innerHTML = `<span class="log-time">${t}</span><span class="log-lvl ${lvl}">${lvl.toUpperCase()}</span><span class="log-svc">${svc}</span><span class="log-msg">${msg}</span>`;
+  feed.prepend(div);
+  if (feed.children.length > 20) feed.removeChild(feed.lastChild);
+}
+
+const actItems = [
+  ['✓', '#00A86B', 'eligibility › check_coverage <span class="mcp">covered</span>', ''],
+  ['◎', '#007B8A', 'prior_auth › auto_approval_check <span class="mcp">ineligible</span>', ''],
+  ['✓', '#00A86B', 'pharmacy › route_prescription <span class="mcp">CVS#4821</span>', ''],
+  ['✓', '#1974D2', 'prescriber › validate_dea <span class="mcp">valid</span>', ''],
+  ['✓', '#00A86B', 'patient › patient_lookup <span class="mcp">found</span>', ''],
+  ['⚠', '#F59E0B', 'eligibility › pbm_slow <span class="badge b-warning" style="font-size:8px">1340ms</span>', ''],
+];
+setInterval(() => {
+  const [icon, color, title] = actItems[Math.floor(Math.random() * actItems.length)];
+  const rxn = 'RX-004' + (80 + Math.floor(Math.random() * 20));
+  const ms  = (Math.random() * 400 + 50).toFixed(0);
+  addActivityEntry(icon, color, title, `${ms}ms · ${rxn}`);
+  addLogRow();
+  if (Math.random() > 0.7) {
+    queueCount = Math.max(8, queueCount + (Math.random() > 0.5 ? 1 : -1));
+    const b = document.getElementById('queue-badge');
+    if (b) b.textContent = queueCount;
+  }
+}, 4200);
+</script>
+</body>
+</html>

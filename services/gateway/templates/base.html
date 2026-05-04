@@ -9,67 +9,69 @@
   <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
 </head>
 <body>
-
-{% if flash %}
-<div id="flash-zone" style="position:fixed;top:16px;right:16px;z-index:999;width:320px;">
-  <div class="alert alert-{{ flash.type }}">{{ flash.message }}</div>
-</div>
-<script>setTimeout(()=>{const z=document.getElementById('flash-zone');if(z)z.remove();},4000);</script>
-{% endif %}
-
-<div id="flash-oob"></div>
-
-<div class="layout">
-  <!-- Sidebar -->
-  <aside class="sidebar" x-data="{ collapsed: false }" :class="collapsed ? 'collapsed' : ''">
-    <div class="sidebar-header">
-      <div class="sidebar-logo">Rx</div>
-      <span class="sidebar-title" x-show="!collapsed">eRx Platform</span>
+<div class="shell">
+  <nav class="sb">
+    <div class="sb-brand">
+      <div class="sb-icon">⬡</div>
+      <div><div class="sb-name">eRx Platform</div><div class="sb-sub">MCP · LangGraph · MongoDB</div></div>
     </div>
-    <nav>
-      <a href="/orders" class="nav-link {% if active_page == 'orders' %}active{% endif %}">
-        <span class="nav-icon">📋</span>
-        <span x-show="!collapsed">Orders</span>
-      </a>
-      <a href="/orders?status=PENDING_HUMAN" class="nav-link {% if active_page == 'review' %}active{% endif %}">
-        <span class="nav-icon">🔍</span>
-        <span x-show="!collapsed">Review Queue</span>
-      </a>
-      <a href="/orders?status=APPROVED" class="nav-link">
-        <span class="nav-icon">✅</span>
-        <span x-show="!collapsed">Approved</span>
-      </a>
-      <a href="/orders?status=DENIED" class="nav-link">
-        <span class="nav-icon">❌</span>
-        <span x-show="!collapsed">Denied</span>
-      </a>
-    </nav>
-    <div class="sidebar-footer">
-      <button class="btn btn-outline btn-sm" @click="collapsed = !collapsed" style="width:100%;justify-content:center;">
-        <span x-show="!collapsed">◀ Collapse</span>
-        <span x-show="collapsed">▶</span>
-      </button>
-    </div>
-  </aside>
 
-  <div class="main">
-    <!-- Topbar -->
+    <div class="sb-section">
+      <div class="sb-label">Main</div>
+      <a href="/dashboard" class="nav {% if active_page == 'dashboard' %}active{% endif %}">
+        <span class="nav-ico">⬡</span><span class="nav-lbl">Dashboard</span>
+        {% if pending_count %}<span class="nav-badge">{{ pending_count }}</span>{% endif %}
+      </a>
+      <a href="/orders" class="nav {% if active_page == 'orders' %}active{% endif %}">
+        <span class="nav-ico">◈</span><span class="nav-lbl">Orders</span>
+      </a>
+      <a href="/agents" class="nav {% if active_page == 'agents' %}active{% endif %}">
+        <span class="nav-ico">◎</span><span class="nav-lbl">Agent Monitor</span>
+      </a>
+      <a href="/logs" class="nav {% if active_page == 'logs' %}active{% endif %}">
+        <span class="nav-ico">≡</span><span class="nav-lbl">Log Viewer</span>
+      </a>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">Domains</div>
+      <a href="/patients"    class="nav {% if active_domain == 'patient' %}active{% endif %}"><span class="nav-ico">◉</span><span class="nav-lbl">Patient</span></a>
+      <a href="/providers"   class="nav {% if active_domain == 'provider' %}active{% endif %}"><span class="nav-ico">⬟</span><span class="nav-lbl">Provider</span></a>
+      <a href="/prescribers" class="nav {% if active_domain == 'prescriber' %}active{% endif %}"><span class="nav-ico">◆</span><span class="nav-lbl">Prescriber</span></a>
+      <a href="/orders"      class="nav {% if active_domain == 'order_detail' %}active{% endif %}"><span class="nav-ico">◇</span><span class="nav-lbl">Order Detail</span></a>
+      <a href="/drugs"       class="nav {% if active_domain == 'drug' %}active{% endif %}"><span class="nav-ico">⬢</span><span class="nav-lbl">Drug &amp; Interactions</span>
+        {% if drug_alert_count %}<span class="nav-badge red">{{ drug_alert_count }}</span>{% endif %}</a>
+      <a href="/sigs"        class="nav {% if active_domain == 'sig' %}active{% endif %}"><span class="nav-ico">&#8776;</span><span class="nav-lbl">Sig Parser</span></a>
+      <a href="/pharmacy"    class="nav {% if active_domain == 'pharmacy' %}active{% endif %}"><span class="nav-ico">&#9055;</span><span class="nav-lbl">Pharmacy</span></a>
+      <a href="/eligibility" class="nav {% if active_domain == 'eligibility' %}active{% endif %}"><span class="nav-ico">&#9711;</span><span class="nav-lbl">Eligibility</span></a>
+      <a href="/prior-auth"  class="nav {% if active_domain == 'prior_auth' %}active{% endif %}"><span class="nav-ico">&#9651;</span><span class="nav-lbl">Prior Auth</span>
+        {% if pa_pending_count %}<span class="nav-badge">{{ pa_pending_count }}</span>{% endif %}</a>
+    </div>
+
+    <div class="sb-footer">
+      <div class="sb-user">
+        <div class="sb-avatar">{{ current_user[0]|upper if current_user else 'U' }}</div>
+        <span>{{ current_user or 'guest' }}</span>
+      </div>
+      <div style="font-size:9px;color:var(--t3);margin-top:4px">Orchestrator <span class="dot dot-g" style="display:inline-block"></span> Online</div>
+    </div>
+  </nav>
+
+  <main class="main">
     <header class="topbar">
-      <span class="topbar-title">{% block page_title %}eRx Platform{% endblock %}</span>
-      <div class="topbar-actions">
-        {% if current_user %}
-        <span style="color:var(--color-muted);font-size:13px;">{{ current_user }}</span>
-        <a href="/logout" class="btn btn-outline btn-sm">Logout</a>
-        {% endif %}
+      <div>
+        <h1 class="page-title">{% block page_title %}{% endblock %}</h1>
+        <div class="page-sub">{% block page_sub %}{% endblock %}</div>
+      </div>
+      <div class="topbar-right">
+        <span class="live-badge">&#9679; LangGraph live</span>
+        <a href="/logout" class="btn btn-ghost btn-sm">Logout</a>
       </div>
     </header>
-
-    <!-- Main content -->
-    <main class="content">
+    <div class="content">
       {% block content %}{% endblock %}
-    </main>
-  </div>
+    </div>
+  </main>
 </div>
-
 </body>
 </html>

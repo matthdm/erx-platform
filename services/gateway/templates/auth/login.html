@@ -2,33 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sign In — eRx Platform</title>
+  <title>Login — eRx Platform</title>
   <link rel="stylesheet" href="/static/css/tokens.css">
 </head>
-<body class="login-page">
-  <div class="login-card">
-    <div class="login-logo">
-      <div class="logo-mark">Rx</div>
+<body style="display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg-base);overflow:auto">
+  <div class="panel" style="width:360px;padding:0">
+    <div class="ph" style="justify-content:center;padding:20px;border-bottom:1px solid var(--bg-border)">
+      <div class="sb-icon" style="width:36px;height:36px;font-size:18px">⬡</div>
+      <div style="margin-left:10px">
+        <div style="font-size:15px;font-weight:700">eRx Platform</div>
+        <div style="font-size:9px;color:var(--t3)">MCP · LangGraph · MongoDB</div>
+      </div>
     </div>
-    <h1 class="login-title">eRx Platform</h1>
-    <p class="login-subtitle">HIPAA-compliant electronic prescribing</p>
-
-    {% if error %}
-    <div class="alert alert-error">{{ error }}</div>
-    {% endif %}
-
-    <form method="POST" action="/login">
-      <div class="form-group">
-        <label class="form-label" for="username">Username</label>
-        <input class="form-control" type="text" id="username" name="username" autocomplete="username" required>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="password">Password</label>
-        <input class="form-control" type="password" id="password" name="password" autocomplete="current-password" required>
-      </div>
-      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center;">Sign In</button>
-    </form>
+    <div style="padding:20px;display:flex;flex-direction:column;gap:14px">
+      {% if error %}
+      <div class="badge b-error" style="padding:8px 12px;border-radius:var(--r2);font-size:11px">{{ error }}</div>
+      {% endif %}
+      <form method="POST" action="/login" style="display:flex;flex-direction:column;gap:12px">
+        <div class="form-group">
+          <div class="form-label">Username</div>
+          <input name="username" class="form-input" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <div class="form-label">Password</div>
+          <input name="password" type="password" class="form-input" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;padding:9px;justify-content:center">Sign In</button>
+      </form>
+    </div>
   </div>
 </body>
 </html>

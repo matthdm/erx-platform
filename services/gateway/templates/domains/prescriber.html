@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Prescribers -- eRx Platform{% endblock %}
+{% block page_title %}Prescriber Registry{% endblock %}
+{% block page_sub %}{{ prescribers | length }} records{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph"><span class="ph-title">Prescribers</span></div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Name</th><th>NPI</th><th>DEA</th><th>Credential</th><th>State</th><th>Status</th></tr>
+    </thead>
+    <tbody>
+      {% for p in prescribers %}
+      {% set nm = p.name if (p.name is mapping) else {} %}
+      {% set first_dea = p.dea_registrations[0] if (p.dea_registrations and p.dea_registrations|length > 0) else {} %}
+      {% set addr = p.address if (p.address is mapping) else {} %}
+      <tr>
+        <td style="font-weight:600">{% if nm.last %}{{ nm.last }}, {{ nm.first or '' }}{% else %}--{% endif %}</td>
+        <td class="mono">{{ p.npi or '--' }}</td>
+        <td class="mono">{{ first_dea.dea_number if first_dea.dea_number else '--' }}</td>
+        <td>{{ p.credential or p.taxonomy_code or '--' }}</td>
+        <td>{{ addr.state if addr.state else '--' }}</td>
+        <td>
+          {% if p.oig_status == 'CLEAR' %}
+          <span class="badge b-success">Active</span>
+          {% else %}
+          <span class="badge b-neutral">{{ p.oig_status or 'Unknown' }}</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="6" style="text-align:center;padding:32px;color:var(--t3)">No prescribers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

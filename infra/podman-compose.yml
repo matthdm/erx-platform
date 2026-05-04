@@ -97,6 +97,8 @@ services:
       - erx-external
 
   # ── Gateway (FastAPI + HTMX UI) ─────────────────────────────────────────────
+  # Volume-mount the source so uvicorn --reload picks up edits without rebuild.
+  # Templates, routers, and static files all hot-reload automatically.
 
   gateway:
     <<: *agent-defaults
@@ -107,6 +109,11 @@ services:
     environment:
       PORT: 8000
       SERVICE_NAME: gateway
+    volumes:
+      - ../services:/app/services:ro
+      - ../shared:/app/shared:ro
+      - ../schemas:/app/schemas:ro
+      - ../sops:/app/sops:ro
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 15s
@@ -240,8 +247,8 @@ services:
     command: python -m db.simulate.order_simulator
     environment:
       SERVICE_NAME: order-simulator
-      SIMULATION_INTERVAL_MIN: "5"
-      SIMULATION_INTERVAL_MAX: "30"
+      SIMULATION_INTERVAL_MIN: "60"
+      SIMULATION_INTERVAL_MAX: "90"
     depends_on:
       mongodb:
         condition: service_healthy

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — eRx Platform{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_sub %}Real-time eRx processing{% endblock %}
+
+{% block content %}
+<!-- KPI stat cards -->
+<div class="stats"
+     hx-get="/partials/metrics" hx-trigger="every 30s" hx-swap="outerHTML">
+  <div class="stat c-o">
+    <div class="stat-lbl">Processed Today</div>
+    <div class="stat-val">{{ metrics.processed_today if metrics else 0 }}</div>
+    <div class="stat-delta">orders approved or denied</div>
+  </div>
+  <div class="stat c-b">
+    <div class="stat-lbl">Active Orders</div>
+    <div class="stat-val">{{ metrics.active_orders if metrics else 0 }}</div>
+    <div class="stat-delta">in-flight now</div>
+  </div>
+  <div class="stat c-g">
+    <div class="stat-lbl">Avg Process Time</div>
+    <div class="stat-val">{{ '%.1f' | format(metrics.avg_process_ms / 1000) if (metrics and metrics.avg_process_ms) else '—' }}{% if metrics and metrics.avg_process_ms %}s{% endif %}</div>
+    <div class="stat-delta">end-to-end</div>
+  </div>
+  <div class="stat c-r">
+    <div class="stat-lbl">PA Pending</div>
+    <div class="stat-val" style="color:var(--amber)">{{ metrics.pa_pending if metrics else 0 }}</div>
+    <div class="stat-delta">awaiting payer decision</div>
+  </div>
+</div>
+
+<div class="grid-3-1">
+  <!-- Live order queue -->
+  <div class="panel">
+    <div class="ph">
+      <span class="ph-title">Live Order Queue</span>
+      <span class="live-badge">● LIVE</span>
+      <div class="ph-actions"><a href="/orders" class="btn btn-ghost btn-sm">View all</a></div>
+    </div>
+    <table class="tbl">
+      <thead><tr><th>Order ID</th><th>Patient</th><th>Drug</th><th>Stage</th><th>Status</th></tr></thead>
+      <tbody hx-get="/partials/orders?limit=8" hx-trigger="every 10s" hx-swap="innerHTML">
+        {% for order in orders %}
+        <tr onclick="window.location='/orders/{{ order.order_id }}'">
+          <td class="mono">{{ order.order_id[:8] }}</td>
+          <td>{{ order.patient_name or '—' }}</td>
+          <td><code style="font-size:10px;font-family:var(--mono)">{{ order.drug_ndc or '—' }}</code></td>
+          <td>{% if order.current_agent %}<span class="mcp">{{ order.current_agent }}</span>{% else %}<span style="color:var(--t3)">—</span>{% endif %}</td>
+          <td>{% set status = order.status %}{% include "partials/status_badge.html" %}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="5" style="text-align:center;padding:24px;color:var(--t3)">No orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Right col: activity feed -->
+  <div class="col">
+    <div class="panel" style="flex:1">
+      <div class="ph"><span class="ph-title">Agent Activity</span><span class="live-badge">● SSE</span></div>
+      <div id="act-feed" style="overflow:auto;max-height:340px">
+        <div class="act-item" style="color:var(--t3);font-size:11px;justify-content:center;padding:20px">Waiting for events…</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const src = new EventSource('/api/events');
+  src.onmessage = function(e) {
+    try {
+      const d = JSON.parse(e.data);
+      if (d.error) return;
+      const feed = document.getElementById('act-feed');
+      if (!feed) return;
+      // clear placeholder
+      if (feed.children.length === 1 && feed.children[0].style.justifyContent === 'center') {
+        feed.innerHTML = '';
+      }
+      const div = document.createElement('div');
+      div.className = 'act-item slidein';
+      div.innerHTML = `<div class="act-ico" style="background:var(--teal-lt);color:var(--teal)">◎</div>
+        <div><div class="act-title">${d.agent} › ${d.action}</div>
+        <div class="act-meta">${(d.ts||'').slice(11,19)} · ${(d.order_id||'').slice(-8)}</div></div>`;
+      feed.prepend(div);
+      if (feed.children.length > 12) feed.removeChild(feed.lastChild);
+    } catch(ex) {}
+  };
+})();
+</script>
+{% endblock %}

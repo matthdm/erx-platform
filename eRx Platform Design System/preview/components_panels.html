@@ -1,0 +1,69 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:12px}
+.panel{background:#1A2035;border:1px solid rgba(255,255,255,.07);border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3);overflow:hidden}
+.ph{padding:11px 15px;border-bottom:1px solid rgba(255,255,255,.07);display:flex;align-items:center;gap:8px}
+.ph-title{font-size:12px;font-weight:700;flex:1;color:#F1F3FA}
+.badge-live{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(0,168,107,.12);color:#00A86B;border:1px solid rgba(0,168,107,.3)}
+.badge-warn{display:inline-flex;align-items:center;padding:2px 7px;border-radius:10px;font-size:9.5px;font-weight:700;background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+.stat{background:#1A2035;border:1px solid rgba(255,255,255,.07);border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3);position:relative;overflow:hidden}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px}
+.stat-lbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#505878;margin-bottom:6px}
+.stat-val{font-size:28px;font-weight:800;line-height:1;margin-bottom:4px;color:#F1F3FA}
+.stat-delta{font-size:10px;color:#505878}
+.btn-sm{padding:4px 9px;font-size:10px;font-weight:600;border-radius:4px;border:none;cursor:pointer;font-family:inherit;background:#202840;color:#8B95B5}
+</style></head><body>
+
+<div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:10px">
+  <div class="stat"><div style="position:absolute;top:0;left:0;right:0;height:2px;background:#FF612B"></div>
+    <div class="stat-lbl">Processed Today</div>
+    <div class="stat-val">1,284</div>
+    <div class="stat-delta"><span style="color:#00A86B">↑ 8.3%</span> vs yesterday</div>
+  </div>
+  <div class="stat"><div style="position:absolute;top:0;left:0;right:0;height:2px;background:#1974D2"></div>
+    <div class="stat-lbl">Active Orders</div>
+    <div class="stat-val">342</div>
+    <div class="stat-delta"><span style="color:#00A86B">12</span> in-flight now</div>
+  </div>
+  <div class="stat"><div style="position:absolute;top:0;left:0;right:0;height:2px;background:#00A86B"></div>
+    <div class="stat-lbl">Avg Process Time</div>
+    <div class="stat-val">1.4s</div>
+    <div class="stat-delta">p95 <span style="color:#00A86B">2.1s</span></div>
+  </div>
+  <div class="stat"><div style="position:absolute;top:0;left:0;right:0;height:2px;background:#E53935"></div>
+    <div class="stat-lbl">PA Pending</div>
+    <div class="stat-val" style="color:#F59E0B">47</div>
+    <div class="stat-delta"><span style="color:#E53935">↑ 5</span> since 9am</div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="ph">
+    <span style="font-size:13px">◈</span>
+    <span class="ph-title">Live Order Queue</span>
+    <span class="badge-live">● LIVE</span>
+    <button class="btn-sm" style="margin-left:4px">View all</button>
+  </div>
+  <div style="padding:10px 14px;font-size:10px;color:#505878">Panel header pattern: icon · title · badge · actions</div>
+</div>
+
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+  <div class="panel" style="position:relative;overflow:hidden">
+    <div style="position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#FF612B,#E5511F)"></div>
+    <div class="ph" style="padding:14px 15px 11px">
+      <div>
+        <div style="font-size:12px;font-weight:700;color:#F1F3FA">Prior Auth Tracker</div>
+        <div style="font-size:10px;color:#505878;margin-top:1px">47 active cases in workflow</div>
+      </div>
+      <span class="badge-warn" style="margin-left:auto">47 Active</span>
+    </div>
+    <div style="padding:10px 14px;font-size:10px;color:#8B95B5">Variant: accent-top + description subtitle</div>
+  </div>
+  <div class="panel">
+    <div class="ph"><span class="ph-title">Supervision Check</span><span style="font-family:monospace;font-size:9px;background:rgba(0,123,138,.12);color:#007B8A;padding:1px 6px;border-radius:3px;border:1px solid rgba(0,123,138,.3)">provider › requires_supervision</span></div>
+    <div style="padding:10px 14px;font-size:10px;color:#8B95B5">Variant: MCP tool label in header</div>
+  </div>
+</div>
+</body></html>

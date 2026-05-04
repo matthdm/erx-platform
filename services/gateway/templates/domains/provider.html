@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Providers -- eRx Platform{% endblock %}
+{% block page_title %}Provider Registry{% endblock %}
+{% block page_sub %}{{ providers | length }} records{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph"><span class="ph-title">Providers</span></div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Name</th><th>NPI</th><th>Specialty</th><th>State</th><th>Organization</th></tr>
+    </thead>
+    <tbody>
+      {% for p in providers %}
+      {% set nm = p.name if (p.name is mapping) else {} %}
+      <tr>
+        <td style="font-weight:600">
+          {% if nm.last %}{{ nm.last }}, {{ nm.first or '' }}
+          {% elif p.org_name %}{{ p.org_name }}
+          {% else %}--{% endif %}
+        </td>
+        <td class="mono">{{ p.npi or '--' }}</td>
+        <td>{{ p.taxonomy_desc or p.taxonomy_code or '--' }}</td>
+        <td>{% if p.practice_states and p.practice_states|length > 0 %}{{ p.practice_states[0] }}{% else %}--{% endif %}</td>
+        <td>{{ p.org_name or '--' }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--t3)">No providers found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

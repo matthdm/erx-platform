@@ -1,0 +1,53 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:12px}
+.label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3);margin-bottom:6px}
+.mcp{font-family:monospace;font-size:9px;background:rgba(0,123,138,.12);color:#007B8A;padding:1px 6px;border-radius:3px;border:1px solid rgba(0,123,138,.3);letter-spacing:.02em;font-weight:700;display:inline-block}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.sym-grid{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.sym{background:#1A2035;border:1px solid rgba(255,255,255,.07);border-radius:6px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sym-char{font-size:16px;color:#8B95B5}
+.sym-name{font-size:7.5px;color:#505878;text-align:center}
+</style></head><body>
+
+<div>
+  <div class="label">MCP Agent Tags</div>
+  <div class="row">
+    <span class="mcp">eligibility</span>
+    <span class="mcp">prior-auth</span>
+    <span class="mcp">pharmacy</span>
+    <span class="mcp">mcp-drug</span>
+    <span class="mcp">mcp-patient</span>
+    <span class="mcp">orchestrator</span>
+    <span class="mcp">PA#29481</span>
+    <span class="mcp">CVS#4821</span>
+  </div>
+  <div style="margin-top:6px;font-size:9px;color:#505878;font-family:monospace">
+    Monospace · teal · rgba(0,123,138,.12) bg · rgba(0,123,138,.3) border · border-radius:3px · letter-spacing:.02em
+  </div>
+</div>
+
+<div>
+  <div class="label">Unicode Icon System</div>
+  <div class="sym-grid">
+    <div class="sym"><div class="sym-char">⬡</div><div class="sym-name">Dashboard Brand</div></div>
+    <div class="sym"><div class="sym-char">◈</div><div class="sym-name">Orders</div></div>
+    <div class="sym"><div class="sym-char">◎</div><div class="sym-name">Agents</div></div>
+    <div class="sym"><div class="sym-char">≡</div><div class="sym-name">Logs</div></div>
+    <div class="sym"><div class="sym-char">◉</div><div class="sym-name">Patient</div></div>
+    <div class="sym"><div class="sym-char">⬟</div><div class="sym-name">Provider</div></div>
+    <div class="sym"><div class="sym-char">◆</div><div class="sym-name">Prescriber</div></div>
+    <div class="sym"><div class="sym-char">⬢</div><div class="sym-name">Drug</div></div>
+    <div class="sym"><div class="sym-char">≈</div><div class="sym-name">Sig</div></div>
+    <div class="sym"><div class="sym-char">⊕</div><div class="sym-name">Pharmacy</div></div>
+    <div class="sym"><div class="sym-char">◑</div><div class="sym-name">Eligibility</div></div>
+    <div class="sym"><div class="sym-char">◧</div><div class="sym-name">Prior Auth</div></div>
+    <div class="sym"><div class="sym-char">✓</div><div class="sym-name">Done</div></div>
+    <div class="sym"><div class="sym-char">⚠</div><div class="sym-name">Warning</div></div>
+    <div class="sym"><div class="sym-char">⟳</div><div class="sym-name">In Progress</div></div>
+    <div class="sym"><div class="sym-char">⏸</div><div class="sym-name">Paused</div></div>
+  </div>
+</div>
+</body></html>

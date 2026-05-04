@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48">
+  
+  <polygon points="24,4 40,13 40,35 24,44 8,35 8,13" fill="#FF612B" rx="4"></polygon>
+  <text x="24" y="30" text-anchor="middle" font-family="Inter,system-ui,sans-serif" font-weight="900" font-size="16" fill="white">⬡</text>
+</svg>

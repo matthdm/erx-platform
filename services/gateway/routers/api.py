@@ -205,6 +205,124 @@ async def review_order(
     return {"order_id": order_id, "status": "RESUMED", "decision": body.decision}
 
 
+@router.get("/metrics")
+async def metrics(
+    request: Request,
+    _user: Annotated[User, Depends(get_current_user)],
+) -> dict:
+    db = _db(request)
+    from datetime import date
+    today_start = datetime.combine(date.today(), datetime.min.time()).replace(tzinfo=timezone.utc)
+    processed = await db["orders"].count_documents(
+        {"status": {"$in": ["APPROVED","DENIED"]}, "created_at": {"$gte": today_start}})
+    active    = await db["orders"].count_documents(
+        {"status": {"$in": ["PENDING","PROCESSING","REVIEWING"]}})
+    pa_pending = await db["prior_auths"].count_documents({"status": "PENDING"})
+    pipeline = [{"$match": {"processing_ms": {"$exists": True}}},
+                {"$group": {"_id": None, "avg": {"$avg": "$processing_ms"}}}]
+    avg_result = await db["orders"].aggregate(pipeline).to_list(1)
+    avg_ms = round(avg_result[0]["avg"]) if avg_result else 0
+    return {"processed_today": processed, "active_orders": active,
+            "avg_process_ms": avg_ms, "pa_pending": pa_pending}
+
+
+@router.get("/agents/health")
+async def agents_health(
+    request: Request,
+    _user: Annotated[User, Depends(get_current_user)],
+) -> list:
+    import httpx, asyncio
+    # MCP_*_URL env vars end in /sse — strip to get base URL
+    def _base(url: str) -> str:
+        return url[:-4] if url.endswith("/sse") else url
+
+    agent_urls = {
+        "patient":    _base(os.getenv("MCP_PATIENT_URL",    "http://erx-mcp-patient:8101/sse")),
+        "provider":   _base(os.getenv("MCP_PROVIDER_URL",   "http://erx-mcp-provider:8102/sse")),
+        "prescriber": _base(os.getenv("MCP_PRESCRIBER_URL", "http://erx-mcp-prescriber:8103/sse")),
+        "orders":     _base(os.getenv("MCP_ORDERS_URL",     "http://erx-mcp-orders:8104/sse")),
+        "drug":       _base(os.getenv("MCP_DRUG_URL",       "http://erx-mcp-drug:8105/sse")),
+        "sig":        _base(os.getenv("MCP_SIG_URL",        "http://erx-mcp-sig:8106/sse")),
+        "pharmacy":   _base(os.getenv("MCP_PHARMACY_URL",   "http://erx-mcp-pharmacy:8107/sse")),
+        "eligibility":_base(os.getenv("MCP_ELIGIBILITY_URL","http://erx-mcp-eligibility:8108/sse")),
+        "prior_auth": _base(os.getenv("MCP_PRIOR_AUTH_URL", "http://erx-mcp-prior-auth:8109/sse")),
+    }
+    # FastMCP SSE servers expose /sse (a streaming endpoint that never closes).
+    # Use client.stream() to read just the response headers without consuming the
+    # body, and run all 9 probes in parallel so the page loads in ~2 s not ~18 s.
+    async def _probe(client: httpx.AsyncClient, name: str, base_url: str) -> dict:
+        port = base_url.rstrip("/").split(":")[-1]
+        try:
+            async with client.stream("GET", f"{base_url}/sse",
+                                     headers={"Accept": "text/event-stream"},
+                                     follow_redirects=False) as r:
+                ok = r.status_code < 500
+        except Exception:
+            ok = False
+        return {"name": name, "port": port, "status": "running" if ok else "down"}
+
+    async with httpx.AsyncClient(timeout=httpx.Timeout(connect=3.0, read=3.0)) as client:
+        results = await asyncio.gather(
+            *[_probe(client, name, url) for name, url in agent_urls.items()]
+        )
+    return list(results)
+
+
+@router.get("/logs")
+async def get_logs(
+    request: Request,
+    _user:   Annotated[User, Depends(get_current_user)],
+    level:   str | None = None,
+    service: str | None = None,
+    q:       str | None = None,
+    limit:   int = Query(50, le=200),
+) -> list:
+    db = _db(request)
+    query: dict = {}
+    if level:   query["level"]   = level.upper()
+    if service: query["service"] = service
+    if q:       query["$text"]   = {"$search": q}
+    logs = []
+    async for doc in db["app_logs"].find(query).sort("ts", -1).limit(limit):
+        doc["_id"] = str(doc["_id"])
+        if isinstance(doc.get("ts"), datetime):
+            doc["ts"] = doc["ts"].isoformat()
+        logs.append(doc)
+    return logs
+
+
+@router.get("/patients")
+async def list_patients(
+    request: Request,
+    _user:   Annotated[User, Depends(get_current_user)],
+    q:       str | None = None,
+) -> list:
+    db = _db(request)
+    query: dict = {}
+    if q:
+        query = {"$or": [{"last_name": {"$regex": q, "$options": "i"}},
+                         {"first_name": {"$regex": q, "$options": "i"}}]}
+    patients = []
+    async for p in db["patients"].find(query).limit(20):
+        patients.append(_serialize(p))
+    return patients
+
+
+@router.get("/prior-auths")
+async def list_prior_auths(
+    request: Request,
+    _user:   Annotated[User, Depends(get_current_user)],
+    status:  str | None = None,
+) -> list:
+    db = _db(request)
+    query: dict = {}
+    if status: query["status"] = status
+    pas = []
+    async for pa in db["prior_auths"].find(query).sort("created_at", -1).limit(50):
+        pas.append(_serialize(pa))
+    return pas
+
+
 @router.get("/orders/{order_id}/stream")
 async def stream_order(
     order_id: str,

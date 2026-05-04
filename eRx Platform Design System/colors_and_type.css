@@ -1,0 +1,270 @@
+/**
+ * eRx Platform — Design Tokens
+ * Based on Optum design system, adapted for dark-mode clinical UI
+ * Source: erx_ui_mockup.html + eRx_Platform_Planning_v3.docx
+ *
+ * Usage: @import url('./colors_and_type.css') in any eRx UI file
+ */
+
+/* ═══════════════════════════════════════════════════════
+   GOOGLE FONTS IMPORT
+   Inter (Optum Sans substitute) + JetBrains Mono
+═══════════════════════════════════════════════════════ */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root {
+
+  /* ─── BRAND COLORS ──────────────────────────────────── */
+  --erx-orange:       #FF612B;
+  --erx-orange-dk:    #E5511F;
+  --erx-orange-lt:    rgba(255, 97, 43, 0.12);
+  --erx-orange-mid:   rgba(255, 97, 43, 0.25);
+
+  --erx-navy:         #002677;
+  --erx-navy-lt:      rgba(0, 38, 119, 0.20);
+
+  --erx-blue:         #1974D2;
+  --erx-blue-lt:      rgba(25, 116, 210, 0.12);
+  --erx-blue-mid:     rgba(25, 116, 210, 0.25);
+
+  --erx-teal:         #007B8A;
+  --erx-teal-lt:      rgba(0, 123, 138, 0.12);
+  --erx-teal-mid:     rgba(0, 123, 138, 0.25);
+
+  --erx-green:        #00A86B;
+  --erx-green-lt:     rgba(0, 168, 107, 0.12);
+  --erx-green-mid:    rgba(0, 168, 107, 0.25);
+
+  --erx-red:          #E53935;
+  --erx-red-lt:       rgba(229, 57, 53, 0.12);
+  --erx-red-mid:      rgba(229, 57, 53, 0.25);
+
+  --erx-amber:        #F59E0B;
+  --erx-amber-lt:     rgba(245, 158, 11, 0.12);
+  --erx-amber-mid:    rgba(245, 158, 11, 0.25);
+
+  --erx-purple:       #7C3AED;
+  --erx-purple-lt:    rgba(124, 58, 237, 0.12);
+  --erx-purple-mid:   rgba(124, 58, 237, 0.25);
+
+  /* ─── SURFACE RAMP (dark UI) ────────────────────────── */
+  --erx-bg-base:      #0C0F1A;   /* body / deepest layer   */
+  --erx-bg-surface:   #141826;   /* sidebar, topbar        */
+  --erx-bg-card:      #1A2035;   /* panels, cards          */
+  --erx-bg-hover:     #202840;   /* hover states           */
+  --erx-bg-active:    #26304D;   /* selected / active      */
+  --erx-bg-border:    rgba(255, 255, 255, 0.07);   /* default borders */
+  --erx-bg-border2:   rgba(255, 255, 255, 0.04);   /* inner row dividers */
+  --erx-bg-code:      #0d1117;   /* code block background  */
+
+  /* ─── TEXT RAMP ─────────────────────────────────────── */
+  --erx-t1:           #F1F3FA;   /* primary text           */
+  --erx-t2:           #8B95B5;   /* secondary text         */
+  --erx-t3:           #505878;   /* muted / meta text      */
+  --erx-t4:           #2E3452;   /* ultra-muted / labels   */
+
+  /* ─── SEMANTIC COLOR ALIASES ────────────────────────── */
+  --erx-color-primary:     var(--erx-orange);
+  --erx-color-primary-dk:  var(--erx-orange-dk);
+  --erx-color-primary-lt:  var(--erx-orange-lt);
+
+  --erx-color-info:        var(--erx-blue);
+  --erx-color-info-lt:     var(--erx-blue-lt);
+
+  --erx-color-success:     var(--erx-green);
+  --erx-color-success-lt:  var(--erx-green-lt);
+
+  --erx-color-warning:     var(--erx-amber);
+  --erx-color-warning-lt:  var(--erx-amber-lt);
+
+  --erx-color-danger:      var(--erx-red);
+  --erx-color-danger-lt:   var(--erx-red-lt);
+
+  --erx-color-agent:       var(--erx-teal);
+  --erx-color-agent-lt:    var(--erx-teal-lt);
+
+  --erx-color-fg:          var(--erx-t1);
+  --erx-color-fg-secondary: var(--erx-t2);
+  --erx-color-fg-muted:    var(--erx-t3);
+  --erx-color-fg-subtle:   var(--erx-t4);
+  --erx-color-bg:          var(--erx-bg-base);
+  --erx-color-surface:     var(--erx-bg-surface);
+  --erx-color-card:        var(--erx-bg-card);
+  --erx-color-border:      var(--erx-bg-border);
+
+  /* ─── TYPOGRAPHY ────────────────────────────────────── */
+  --erx-font-sans:    'Inter', 'Optum Sans', system-ui, -apple-system, sans-serif;
+  --erx-font-mono:    'JetBrains Mono', 'Cascadia Code', 'Courier New', monospace;
+
+  /* Type scale */
+  --erx-tx-2xs:       0.6875rem;   /* 11px  — badge text, mcp tags      */
+  --erx-tx-xs:        0.75rem;     /* 12px  — nav labels, panel subtitles */
+  --erx-tx-sm:        0.8125rem;   /* 13px  — base body, table cells    */
+  --erx-tx-base:      0.875rem;    /* 14px  — provider names, headings  */
+  --erx-tx-lg:        0.9375rem;   /* 15px  — page title                */
+  --erx-tx-xl:        1rem;        /* 16px  — section headers           */
+  --erx-tx-2xl:       1.125rem;    /* 18px  — (reserved)                */
+  --erx-tx-stat:      1.75rem;     /* 28px  — stat card values          */
+
+  /* Font weights */
+  --erx-fw-normal:    400;
+  --erx-fw-medium:    500;
+  --erx-fw-semibold:  600;
+  --erx-fw-bold:      700;
+  --erx-fw-extrabold: 800;
+
+  /* Line heights */
+  --erx-lh-tight:     1.4;
+  --erx-lh-normal:    1.5;
+  --erx-lh-relaxed:   1.7;
+
+  /* Letter spacing */
+  --erx-ls-label:     0.08em;    /* section labels ALL CAPS */
+  --erx-ls-stat:      0.06em;    /* stat card labels        */
+  --erx-ls-table:     0.05em;    /* table headers           */
+  --erx-ls-tag:       0.02em;    /* MCP monospace tags      */
+
+  /* ─── SEMANTIC TYPE ROLES ───────────────────────────── */
+  /* Page title (topbar) */
+  --erx-type-page-title-size:    var(--erx-tx-lg);
+  --erx-type-page-title-weight:  var(--erx-fw-bold);
+  --erx-type-page-title-color:   var(--erx-t1);
+
+  /* Panel header */
+  --erx-type-panel-title-size:   var(--erx-tx-xs);
+  --erx-type-panel-title-weight: var(--erx-fw-bold);
+
+  /* Table header */
+  --erx-type-th-size:            0.59375rem;   /* 9.5px */
+  --erx-type-th-weight:          var(--erx-fw-bold);
+  --erx-type-th-transform:       uppercase;
+  --erx-type-th-spacing:         var(--erx-ls-table);
+  --erx-type-th-color:           var(--erx-t3);
+
+  /* Table cell */
+  --erx-type-td-size:            var(--erx-tx-2xs);
+  --erx-type-td-color:           var(--erx-t2);
+
+  /* Badge */
+  --erx-type-badge-size:         0.59375rem;   /* 9.5px */
+  --erx-type-badge-weight:       var(--erx-fw-bold);
+
+  /* Section label */
+  --erx-type-section-size:       0.5625rem;    /* 9px */
+  --erx-type-section-weight:     var(--erx-fw-bold);
+  --erx-type-section-transform:  uppercase;
+  --erx-type-section-spacing:    var(--erx-ls-label);
+  --erx-type-section-color:      var(--erx-t4);
+
+  /* Stat value */
+  --erx-type-stat-size:          var(--erx-tx-stat);
+  --erx-type-stat-weight:        var(--erx-fw-extrabold);
+
+  /* Stat label */
+  --erx-type-stat-label-size:    0.59375rem;
+  --erx-type-stat-label-weight:  var(--erx-fw-bold);
+  --erx-type-stat-label-spacing: var(--erx-ls-stat);
+  --erx-type-stat-label-transform: uppercase;
+  --erx-type-stat-label-color:   var(--erx-t3);
+
+  /* Monospace / log */
+  --erx-type-mono-size:          0.625rem;     /* 10px */
+  --erx-type-mono-color:         var(--erx-t3);
+
+  /* Button */
+  --erx-type-btn-size:           var(--erx-tx-2xs);
+  --erx-type-btn-weight:         var(--erx-fw-semibold);
+
+  /* ─── SPACING ────────────────────────────────────────── */
+  --erx-sp-1:    4px;
+  --erx-sp-2:    8px;
+  --erx-sp-3:    10px;
+  --erx-sp-4:    12px;
+  --erx-sp-5:    14px;
+  --erx-sp-6:    16px;
+  --erx-sp-7:    18px;
+  --erx-sp-8:    20px;
+  --erx-sp-9:    24px;
+  --erx-sp-10:   32px;
+
+  /* Layout */
+  --erx-sidebar-width:   232px;
+  --erx-topbar-height:   52px;
+  --erx-content-pad-x:   20px;
+  --erx-content-pad-y:   18px;
+  --erx-section-gap:     14px;
+  --erx-panel-pad-x:     15px;
+  --erx-panel-pad-y:     11px;
+
+  /* ─── CORNER RADII ───────────────────────────────────── */
+  --erx-r1:    4px;    /* buttons, inputs, log rows, pipeline steps */
+  --erx-r2:    8px;    /* agent cards, kanban cards, small panels   */
+  --erx-r3:    12px;   /* main panels / cards                       */
+  --erx-r4:    16px;   /* large containers (rare)                   */
+  --erx-r-pill: 10px;  /* badge pills                               */
+  --erx-r-circle: 50%; /* avatar / status dots                      */
+  --erx-r-icon: 7px;   /* brand icon                                */
+
+  /* ─── SHADOWS ────────────────────────────────────────── */
+  --erx-sh-card:  0 1px 3px rgba(0, 0, 0, 0.5), 0 4px 20px rgba(0, 0, 0, 0.3);
+  --erx-sh-focus: 0 0 0 2px rgba(255, 97, 43, 0.15);
+  --erx-sh-glow-green:  0 0 6px #00A86B;
+  --erx-sh-glow-orange: 0 0 6px #FF612B;
+  --erx-sh-glow-red:    0 0 6px #E53935;
+  --erx-sh-glow-blue:   0 0 6px #1974D2;
+
+  /* ─── TRANSITIONS ────────────────────────────────────── */
+  --erx-tr:        all 0.16s cubic-bezier(0.4, 0, 0.2, 1);
+  --erx-tr-fast:   all 0.08s cubic-bezier(0.4, 0, 0.2, 1);
+  --erx-tr-slow:   all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── UTILITY CLASSES ─────────────────────────────────── */
+
+/* Text color utilities */
+.erx-text-primary   { color: var(--erx-t1); }
+.erx-text-secondary { color: var(--erx-t2); }
+.erx-text-muted     { color: var(--erx-t3); }
+.erx-text-subtle    { color: var(--erx-t4); }
+.erx-text-orange    { color: var(--erx-orange); }
+.erx-text-blue      { color: var(--erx-blue); }
+.erx-text-teal      { color: var(--erx-teal); }
+.erx-text-green     { color: var(--erx-green); }
+.erx-text-red       { color: var(--erx-red); }
+.erx-text-amber     { color: var(--erx-amber); }
+
+/* Font family utilities */
+.erx-mono { font-family: var(--erx-font-mono); }
+.erx-sans { font-family: var(--erx-font-sans); }
+
+/* Section label utility */
+.erx-label {
+  font-size: var(--erx-type-section-size);
+  font-weight: var(--erx-type-section-weight);
+  text-transform: var(--erx-type-section-transform);
+  letter-spacing: var(--erx-type-section-spacing);
+  color: var(--erx-type-section-color);
+}
+
+/* Scrollbar styling (webkit) */
+.erx-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.erx-scroll::-webkit-scrollbar-track { background: transparent; }
+.erx-scroll::-webkit-scrollbar-thumb { background: var(--erx-t4); border-radius: 10px; }
+.erx-scroll::-webkit-scrollbar-thumb:hover { background: var(--erx-t3); }
+
+/* Animation keyframes */
+@keyframes erx-pulse {
+  0%, 100% { opacity: 1; }
+  50%       { opacity: 0.35; }
+}
+@keyframes erx-slidein {
+  from { transform: translateY(8px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
+}
+@keyframes erx-spin {
+  to { transform: rotate(360deg); }
+}
+
+.erx-pulse   { animation: erx-pulse 2s ease-in-out infinite; }
+.erx-slidein { animation: erx-slidein 0.22s ease; }
+.erx-spin    { display: inline-block; animation: erx-spin 1.2s linear infinite; }

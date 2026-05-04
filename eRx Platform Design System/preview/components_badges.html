@@ -1,0 +1,62 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:9.5px;font-weight:700;white-space:nowrap}
+.b-success{background:rgba(0,168,107,.12);color:#2ecc71;border:1px solid rgba(0,168,107,.25)}
+.b-warning{background:rgba(245,158,11,.12);color:#fbbf24;border:1px solid rgba(245,158,11,.25)}
+.b-error{background:rgba(229,57,53,.12);color:#f87171;border:1px solid rgba(229,57,53,.25)}
+.b-info{background:rgba(25,116,210,.12);color:#60a5fa;border:1px solid rgba(25,116,210,.25)}
+.b-neutral{background:rgba(255,255,255,.05);color:#505878;border:1px solid rgba(255,255,255,.07)}
+.b-orange{background:rgba(255,97,43,.12);color:#FF612B;border:1px solid rgba(255,97,43,.25)}
+.b-teal{background:rgba(0,123,138,.12);color:#007B8A;border:1px solid rgba(0,123,138,.25)}
+.b-purple{background:rgba(124,58,237,.12);color:#a78bfa;border:1px solid rgba(124,58,237,.25)}
+.group-label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3)}
+.live{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:rgba(0,168,107,.12);color:#00A86B;border:1px solid rgba(0,168,107,.3)}
+</style></head><body>
+
+<div class="group-label">Status Badges</div>
+<div class="row">
+  <span class="badge b-success">Dispensed ✓</span>
+  <span class="badge b-success">Approved</span>
+  <span class="badge b-success">Routing</span>
+  <span class="badge b-info">Verifying</span>
+  <span class="badge b-info">Submitted</span>
+  <span class="badge b-info">In Fill</span>
+  <span class="badge b-warning">PA Required</span>
+  <span class="badge b-warning">Pending Info</span>
+  <span class="badge b-error">Interaction ⚠</span>
+  <span class="badge b-error">Denied</span>
+</div>
+
+<div class="group-label">Semantic Badges</div>
+<div class="row">
+  <span class="badge b-orange">Tier 4 — PA</span>
+  <span class="badge b-teal">MCP Active</span>
+  <span class="badge b-purple">P2P Scheduled</span>
+  <span class="badge b-neutral">342 Active</span>
+  <span class="badge b-neutral">30-day TTL</span>
+  <span class="badge b-error">3 Severe</span>
+  <span class="badge b-warning">⏱ 70h</span>
+</div>
+
+<div class="group-label">Formulary Tier Badges</div>
+<div class="row">
+  <span class="badge b-success">Tier 1 — Generic</span>
+  <span class="badge b-success">Tier 2</span>
+  <span class="badge b-warning">Tier 3</span>
+  <span class="badge b-error">Tier 4 — Specialty</span>
+  <span class="badge b-error">Tier 5 — Biologic</span>
+</div>
+
+<div class="group-label">Live Indicators</div>
+<div class="row">
+  <span class="live">● LIVE</span>
+  <span class="live">● SSE</span>
+  <span class="badge b-success">All Healthy</span>
+  <span class="badge b-warning">47 Active</span>
+  <span class="badge b-error">MAJOR</span>
+</div>
+</body></html>

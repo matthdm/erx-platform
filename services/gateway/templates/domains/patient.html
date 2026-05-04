@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Patients — eRx Platform{% endblock %}
+{% block page_title %}Patient Registry{% endblock %}
+{% block page_sub %}{{ patients | length }} records{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph">
+    <span class="ph-title">Patients</span>
+    <div class="ph-actions">
+      <form method="GET" action="/patients" style="display:flex;gap:6px">
+        <input name="q" value="{{ q or '' }}" class="finp" placeholder="Search name" style="width:200px">
+        <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Name</th><th>DOB</th><th>State</th><th>Insurance</th><th>Allergies</th></tr>
+    </thead>
+    <tbody>
+      {% for p in patients %}
+      {% set nm = p.name if (p.name is mapping) else {} %}
+      <tr>
+        <td style="font-weight:600">{% if nm.last %}{{ nm.last }}, {{ nm.first or '' }}{% else %}--{% endif %}</td>
+        <td class="mono" style="color:var(--t3);font-style:italic">encrypted</td>
+        <td>{{ p.state_of_residence or '--' }}</td>
+        <td>{% if p.insurance and p.insurance|length > 0 %}{{ p.insurance[0].plan_name or '--' }}{% else %}--{% endif %}</td>
+        <td>
+          {% if p.allergies %}
+          <span class="badge b-error">{{ p.allergies | length }} allerg{{ 'y' if (p.allergies | length) == 1 else 'ies' }}</span>
+          {% else %}
+          <span style="color:var(--t3)">None</span>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--t3)">No patients found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

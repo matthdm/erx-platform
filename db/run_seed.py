@@ -86,7 +86,7 @@ async def bulk_insert(db, collection_name: str, documents: list[dict], drop: boo
     return len(converted_documents)
 
 
-async def main(uri: str, db_name: str, drop: bool) -> None:
+async def main(uri: str, db_name: str, drop: bool, skip_orders: bool = False, orders_only: bool = False) -> None:
     client = AsyncIOMotorClient(uri)
     db = client[db_name]
 
@@ -95,15 +95,22 @@ async def main(uri: str, db_name: str, drop: bool) -> None:
     print(f"  drop={drop}")
     print(f"{'=' * 60}\n")
 
-    # 1. Bulk-insert domain seed modules
-    for module_name, collection, data_attr in BULK_SEED_ORDER:
+    # Split seed order into reference data and transaction data
+    ORDER_COLLECTIONS = {"orders", "sigs", "eligibility_checks", "prior_auths"}
+    ref_seeds  = [(m, c, a) for m, c, a in BULK_SEED_ORDER if c not in ORDER_COLLECTIONS]
+    txn_seeds  = [(m, c, a) for m, c, a in BULK_SEED_ORDER if c in ORDER_COLLECTIONS]
+    seeds_to_run = txn_seeds if orders_only else (ref_seeds if skip_orders else BULK_SEED_ORDER)
+
+    # 1. Bulk-insert selected domain seed modules
+    for module_name, collection, data_attr in seeds_to_run:
         mod = importlib.import_module(module_name)
         documents = getattr(mod, data_attr)
         count = await bulk_insert(db, collection, documents, drop)
         print(f"  OK  {collection:<25}  {count:>4} documents")
 
-    # 2. SOP upserts
-    for module_name in UPSERT_SEEDS:
+    # 2. SOP upserts (skip when orders_only)
+    if not orders_only:
+     for module_name in UPSERT_SEEDS:
         mod = importlib.import_module(module_name)
         original_url = getattr(mod, "MONGODB_URL", None)
         original_db  = getattr(mod, "DB_NAME", None)
@@ -130,7 +137,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Seed eRx Platform domain data.")
     parser.add_argument("--uri",  default="mongodb://localhost:27017", help="MongoDB connection URI")
     parser.add_argument("--db",   default="erx_platform",             help="Database name")
-    parser.add_argument("--drop", action="store_true",                 help="Drop collections before inserting")
+    parser.add_argument("--drop",        action="store_true", help="Drop collections before inserting")
+    parser.add_argument("--skip-orders", action="store_true", help="Seed only reference data (patients, drugs, etc.) -- no orders")
+    parser.add_argument("--orders-only", action="store_true", help="Seed only transaction data (orders, sigs, eligibility, prior_auths)")
     args = parser.parse_args()
 
-    asyncio.run(main(args.uri, args.db, args.drop))
+    asyncio.run(main(args.uri, args.db, args.drop, args.skip_orders, args.orders_only))

@@ -1,0 +1,57 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:12px}
+.label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3);margin-bottom:6px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:#505878}
+.fi{background:#141826;border:1px solid rgba(255,255,255,.07);color:#F1F3FA;padding:7px 10px;border-radius:4px;font-size:11px;font-family:inherit;outline:none}
+.fi:focus{border-color:#FF612B;box-shadow:0 0 0 2px rgba(255,97,43,.15)}
+.fi::placeholder{color:#505878}
+.fi-active{border-color:#FF612B;box-shadow:0 0 0 2px rgba(255,97,43,.15)}
+.fbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:10px 14px;border-bottom:1px solid rgba(255,255,255,.07);background:#1A2035;border-radius:8px}
+.fsel{background:#141826;border:1px solid rgba(255,255,255,.07);color:#8B95B5;padding:5px 9px;border-radius:4px;font-size:11px;font-family:inherit;cursor:pointer;outline:none}
+.finp{background:#141826;border:1px solid rgba(255,255,255,.07);color:#F1F3FA;padding:5px 11px;border-radius:4px;font-size:11px;font-family:inherit;outline:none;flex:1;min-width:120px}
+.finp::placeholder{color:#505878}
+.tabs{display:flex;gap:2px;border-bottom:1px solid rgba(255,255,255,.07);padding:0 15px;background:#1A2035;border-radius:8px 8px 0 0}
+.tab{padding:9px 13px;font-size:11px;font-weight:600;cursor:pointer;color:#505878;border-bottom:2px solid transparent;margin-bottom:-1px;transition:all .16s;border-top:none;border-left:none;border-right:none;background:none;font-family:inherit}
+.tab.active{color:#FF612B;border-bottom-color:#FF612B}
+</style></head><body>
+
+<div>
+  <div class="label">Form Inputs</div>
+  <div class="form-grid">
+    <div class="fg"><div class="fl">Patient MBI</div><input class="fi" value="1EG4-TE5-MK72" readonly></div>
+    <div class="fg"><div class="fl">Drug NDC</div><input class="fi fi-active" value="00074-9374-02" readonly></div>
+    <div class="fg"><div class="fl">Payer ID</div><input class="fi" placeholder="Select payer…"></div>
+    <div class="fg"><div class="fl">Drug Schedule</div>
+      <select class="fi"><option>Schedule II</option><option>Schedule III</option><option>Non-controlled</option></select>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="label">Filter Bar</div>
+  <div class="fbar">
+    <select class="fsel"><option>All Status</option><option>Verifying</option><option>PA Required</option></select>
+    <select class="fsel"><option>All Agents</option><option>patient</option><option>drug</option></select>
+    <input class="finp" placeholder="Search patient, drug, order ID…">
+    <button style="padding:4px 9px;font-size:10px;font-weight:600;border-radius:4px;border:none;cursor:pointer;font-family:inherit;background:#202840;color:#8B95B5">Refresh</button>
+  </div>
+</div>
+
+<div>
+  <div class="label">Tabs</div>
+  <div style="border-radius:8px;overflow:hidden;border:1px solid rgba(255,255,255,.07)">
+    <div class="tabs">
+      <button class="tab active">Overview</button>
+      <button class="tab">Drug Info</button>
+      <button class="tab">Eligibility</button>
+      <button class="tab">PA History</button>
+    </div>
+    <div style="padding:12px 15px;background:#1A2035;font-size:10px;color:#505878;border-top:none">Tab content area</div>
+  </div>
+</div>
+</body></html>

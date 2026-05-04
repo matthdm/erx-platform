@@ -1,0 +1,54 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:var(--erx-r2);border:1px solid}
+.dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.label{font-size:10px;font-weight:700;flex:1}
+.token{font-size:8px;font-family:var(--erx-font-mono);opacity:.6}
+</style></head><body>
+<div class="grid">
+  <div class="row" style="background:rgba(255,97,43,.12);border-color:rgba(255,97,43,.3)">
+    <div class="dot" style="background:#FF612B;box-shadow:0 0 5px #FF612B"></div>
+    <div class="label" style="color:#FF612B">Primary / Action</div>
+    <div class="token">--erx-orange</div>
+  </div>
+  <div class="row" style="background:rgba(25,116,210,.12);border-color:rgba(25,116,210,.3)">
+    <div class="dot" style="background:#1974D2;box-shadow:0 0 5px #1974D2"></div>
+    <div class="label" style="color:#60a5fa">Info / Link</div>
+    <div class="token">--erx-blue</div>
+  </div>
+  <div class="row" style="background:rgba(0,168,107,.12);border-color:rgba(0,168,107,.3)">
+    <div class="dot" style="background:#00A86B;box-shadow:0 0 5px #00A86B"></div>
+    <div class="label" style="color:#2ecc71">Success / Dispensed</div>
+    <div class="token">--erx-green</div>
+  </div>
+  <div class="row" style="background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.3)">
+    <div class="dot" style="background:#F59E0B;box-shadow:0 0 5px #F59E0B"></div>
+    <div class="label" style="color:#fbbf24">Warning / PA Pending</div>
+    <div class="token">--erx-amber</div>
+  </div>
+  <div class="row" style="background:rgba(229,57,53,.12);border-color:rgba(229,57,53,.3)">
+    <div class="dot" style="background:#E53935;box-shadow:0 0 5px #E53935"></div>
+    <div class="label" style="color:#f87171">Danger / Interaction</div>
+    <div class="token">--erx-red</div>
+  </div>
+  <div class="row" style="background:rgba(0,123,138,.12);border-color:rgba(0,123,138,.3)">
+    <div class="dot" style="background:#007B8A;box-shadow:0 0 5px #007B8A"></div>
+    <div class="label" style="color:#007B8A">Agent / MCP</div>
+    <div class="token">--erx-teal</div>
+  </div>
+  <div class="row" style="background:rgba(124,58,237,.12);border-color:rgba(124,58,237,.3)">
+    <div class="dot" style="background:#7C3AED;box-shadow:0 0 5px #7C3AED"></div>
+    <div class="label" style="color:#a78bfa">Special / Specialty</div>
+    <div class="token">--erx-purple</div>
+  </div>
+  <div class="row" style="background:rgba(0,38,119,.20);border-color:rgba(0,38,119,.4)">
+    <div class="dot" style="background:#002677"></div>
+    <div class="label" style="color:#7b9cdc">Optum Navy / Avatar</div>
+    <div class="token">--erx-navy</div>
+  </div>
+</div>
+</body></html>

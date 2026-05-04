@@ -1,0 +1,87 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:14px}
+.label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3);margin-bottom:8px}
+.row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.pulse{animation:pulse 2s ease-in-out infinite}
+.agent-card{background:#141826;border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:10px 12px;width:160px}
+.ag-top{display:flex;align-items:center;gap:6px;margin-bottom:5px}
+.ag-name{font-size:11px;font-weight:700;color:#F1F3FA;flex:1}
+.ag-port{font-family:monospace;font-size:9px;background:rgba(0,123,138,.12);color:#007B8A;padding:1px 5px;border-radius:3px;border:1px solid rgba(0,123,138,.3)}
+.ag-stats{display:flex;gap:10px}
+.ag-stat{font-size:9px;color:#505878}
+.ag-stat strong{color:#8B95B5;font-weight:600}
+.ag-tools{font-size:9px;color:#505878;line-height:1.4;margin-top:4px}
+</style></head><body>
+
+<div>
+  <div class="label">Status Dots — 7px circle with glow</div>
+  <div class="row">
+    <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:#1A2035;border-radius:8px;border:1px solid rgba(255,255,255,.07)">
+      <div class="dot" style="background:#00A86B;box-shadow:0 0 6px #00A86B"></div>
+      <span style="font-size:10px;color:#505878">Online</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:#1A2035;border-radius:8px;border:1px solid rgba(255,255,255,.07)">
+      <div class="dot pulse" style="background:#FF612B;box-shadow:0 0 6px #FF612B"></div>
+      <span style="font-size:10px;color:#505878">Degraded (pulsing)</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:#1A2035;border-radius:8px;border:1px solid rgba(255,255,255,.07)">
+      <div class="dot" style="background:#E53935;box-shadow:0 0 6px #E53935"></div>
+      <span style="font-size:10px;color:#505878">Error</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:6px;padding:8px 12px;background:#1A2035;border-radius:8px;border:1px solid rgba(255,255,255,.07)">
+      <div class="dot" style="background:#1974D2;box-shadow:0 0 6px #1974D2"></div>
+      <span style="font-size:10px;color:#505878">Info</span>
+    </div>
+  </div>
+</div>
+
+<div>
+  <div class="label">Agent Cards</div>
+  <div class="row">
+    <div class="agent-card">
+      <div class="ag-top">
+        <div class="dot" style="background:#00A86B;box-shadow:0 0 5px #00A86B"></div>
+        <div class="ag-name">Patient</div>
+        <span class="ag-port">:8101</span>
+      </div>
+      <div class="ag-stats">
+        <div class="ag-stat">p95 <strong>84ms</strong></div>
+        <div class="ag-stat">calls <strong>1.2k</strong></div>
+        <div class="ag-stat">err <strong>0</strong></div>
+      </div>
+      <div class="ag-tools">patient_lookup · validate · allergies</div>
+    </div>
+    <div class="agent-card" style="border-color:rgba(245,158,11,.3)">
+      <div class="ag-top">
+        <div class="dot pulse" style="background:#FF612B;box-shadow:0 0 5px #FF612B"></div>
+        <div class="ag-name">Eligibility</div>
+        <span class="ag-port">:8107</span>
+      </div>
+      <div class="ag-stats">
+        <div class="ag-stat">p95 <strong style="color:#F59E0B">1.8s</strong></div>
+        <div class="ag-stat">calls <strong>654</strong></div>
+        <div class="ag-stat">err <strong style="color:#F59E0B">7</strong></div>
+      </div>
+      <div class="ag-tools">check_eligibility · formulary · copay</div>
+    </div>
+    <div class="agent-card">
+      <div class="ag-top">
+        <div class="dot" style="background:#00A86B;box-shadow:0 0 5px #00A86B"></div>
+        <div class="ag-name">Prior Auth</div>
+        <span class="ag-port">:8109</span>
+      </div>
+      <div class="ag-stats">
+        <div class="ag-stat">p95 <strong>320ms</strong></div>
+        <div class="ag-stat">calls <strong>201</strong></div>
+        <div class="ag-stat">err <strong>0</strong></div>
+      </div>
+      <div class="ag-tools">determine_pa · submit · get_status</div>
+    </div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Prior Auth — eRx Platform{% endblock %}
+{% block page_title %}Prior Auth Tracker{% endblock %}
+{% block page_sub %}{{ ((pa_groups.PENDING or []) | length) + ((pa_groups.APPROVED or []) | length) + ((pa_groups.DENIED or []) | length) }} total{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph">
+    <span class="ph-title">Prior Auth Tracker</span>
+    <span class="badge b-warning">{{ pa_groups.PENDING | length }} Pending</span>
+    <div class="ph-actions"><a href="/prior-auth" class="btn btn-ghost btn-sm">Refresh</a></div>
+  </div>
+  <div class="kanban">
+    {% for col, label, css in [('PENDING','Pending (Submitted)','pending'),('APPROVED','Approved','approved'),('DENIED','Denied / Appeal','denied')] %}
+    {% set col_items = pa_groups.get(col, []) %}
+    <div class="kb-col">
+      <div class="kb-head {{ css }}">{{ label }} ({{ col_items | length }})</div>
+      {% if col_items %}
+        {% for pa in col_items %}
+        <div class="kb-card">
+          <div class="kb-drug">{{ pa.drug_name or pa.drug_ndc or '—' }}</div>
+          <div class="kb-patient">{{ pa.patient_name or ((pa.patient_id[:8] + '…') if pa.patient_id else '—') }}</div>
+          <div class="kb-payer">{{ pa.payer_name or pa.payer_id or '—' }}</div>
+          <div class="kb-meta">
+            <span class="mcp" style="font-size:8px">PA#{{ pa._id[-6:] if pa._id else '—' }}</span>
+            {% if pa.auto_approved %}<span class="badge b-success" style="font-size:8px">Auto</span>{% endif %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+      <div style="color:var(--t3);font-size:10px;padding:8px">None</div>
+      {% endif %}
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

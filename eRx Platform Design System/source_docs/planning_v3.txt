@@ -1,0 +1,1357 @@
+eRx Processing Platform
+Full Planning Documentation  —  v3.0
+Comprehensive planning documentation for a multi-agent eRx platform built on the Model Context Protocol. Covers technology decisions, LangGraph orchestration design, MongoDB-only infrastructure, the HTMX experience layer, and full deep-spec documentation for all nine domain agents: Patient, Provider, Prescriber, Orders, Drug, Sig, Pharmacy, Eligibility, and Prior Authorization.
+Version
+3.0 — Full Planning Documentation
+Domains
+9 — Patient · Provider · Prescriber · Orders · Drug · Sig · Pharmacy · Eligibility · Prior Auth
+Orchestrator
+LangGraph StateGraph + Claude Sonnet 4.6 via Anthropic SDK
+Data
+MongoDB 7 (Motor + Beanie ODM) — no Redis, single persistence layer
+UI
+HTML5 · HTMX 2 · Alpine.js 3 · Jinja2 · Optum design tokens
+Infra
+Podman Compose — 13 containers
+Date
+April 30, 2026
+                                                                                                                        
+
+SECTION 1 — KEY TECHNOLOGY DECISIONS
+1.1 — Why LangGraph Instead of Raw Anthropic SDK
+LangGraph is Anthropic-backed graph-based orchestration framework purpose-built for exactly this architecture: complex, stateful, multi-agent workflows with conditional branching, parallel execution, human-in-the-loop interrupts, and durable checkpointing. Using the raw Anthropic SDK would require hand-rolling all of this — thousands of lines of orchestration infrastructure LangGraph already provides and tests.
+Capability
+How It Applies to eRx
+Stateful graph
+The eRx workflow is a directed graph, not a linear chain. LangGraph's StateGraph models this natively — nodes are agents, edges are transitions, conditional edges are business rules (PA required? → branch to prior_auth node).
+Parallel fan-out
+LangGraph's Send() API fans out to Patient, Provider, Drug, and Sig agents simultaneously at workflow start. No asyncio.gather() boilerplate — the graph topology defines parallelism.
+MongoDB checkpointing
+langgraph-checkpoint-mongodb persists every workflow step to MongoDB. If the orchestrator restarts mid-workflow, the graph resumes from the last checkpoint. Critical for long-running PA workflows.
+Human-in-the-loop
+interrupt_before=['supervisor_review'] pauses graph execution and waits for a human action (e.g., supervising physician signs off on a PA draft). The graph then resumes from that exact point.
+Conditional routing
+Declarative conditional edges: after Eligibility, route to Prior Auth if PA required, or directly to Pharmacy if not. No if/else in orchestrator code — the graph definition IS the business logic.
+Streaming
+LangGraph streams intermediate state as the graph executes. Every agent completion event streams to the HTMX SSE endpoint — the UI shows 'Drug check complete ✓' in real time without polling.
+MCP integration
+LangGraph's MCP adapter connects to all 9 FastMCP domain servers as tool providers. The Claude model within LangGraph selects and calls MCP tools across any domain server.
+Testing
+Individual graph nodes are plain Python async functions — testable in isolation with mongomock-motor. The full graph can be tested end-to-end with a mock checkpointer.
+1.2 — LangGraph StateGraph Design
+# orchestrator/graph.py — LangGraph StateGraph for eRx
+from langgraph.graph import StateGraph, START, END
+from langgraph.checkpoint.mongodb.aio import AsyncMongoDBSaver
+from typing import TypedDict, Annotated
+import operator
+
+class ErxState(TypedDict):
+    order_id:                str
+    raw_event:               dict          # incoming NCPDP/FHIR payload
+    patient:                 dict | None
+    provider:                dict | None
+    prescriber:              dict | None
+    drug:                    dict | None
+    sig:                     dict | None
+    eligibility:             dict | None
+    prior_auth:              dict | None
+    pharmacy:                dict | None
+    drug_interactions:       list[dict]
+    errors:                  Annotated[list[str], operator.add]
+    requires_pa:             bool
+    requires_supervisor:     bool          # PA/NP needs MD co-sign for Schedule II
+    status:                  str
+    audit_trail:             Annotated[list[dict], operator.add]
+
+# Conditional routing functions
+def route_after_provider(state: ErxState) -> str:
+    return "supervisor_review" if state["requires_supervisor"] else "prescriber"
+
+def route_after_eligibility(state: ErxState) -> str:
+    return "prior_auth" if state["requires_pa"] else "pharmacy"
+
+def route_after_pa(state: ErxState) -> str:
+    return "pharmacy" if state["prior_auth"]["status"] == "approved" else END
+
+# Build graph
+builder = StateGraph(ErxState)
+
+# Register nodes (each calls the corresponding MCP server)
+for name in ["patient","provider","prescriber","drug","sig",
+             "eligibility","prior_auth","pharmacy","supervisor_review"]:
+    builder.add_node(name, globals()[f"node_{name}"])
+
+# Parallel fan-out at START → patient + provider + drug + sig run concurrently
+builder.add_edge(START,  "patient")
+builder.add_edge(START,  "drug")
+builder.add_edge(START,  "sig")
+
+# patient → provider → conditional(supervisor?) → prescriber
+builder.add_edge("patient", "provider")
+builder.add_conditional_edges("provider", route_after_provider,
+    {"supervisor_review": "supervisor_review", "prescriber": "prescriber"})
+builder.add_edge("supervisor_review", "prescriber")
+
+# drug + sig + prescriber all complete → eligibility
+builder.add_edge(["prescriber", "drug", "sig"], "eligibility")
+
+# eligibility → conditional(PA?) → pharmacy or END
+builder.add_conditional_edges("eligibility", route_after_eligibility,
+    {"prior_auth": "prior_auth", "pharmacy": "pharmacy"})
+builder.add_conditional_edges("prior_auth", route_after_pa,
+    {"pharmacy": "pharmacy", END: END})
+builder.add_edge("pharmacy", END)
+
+# Compile with MongoDB checkpointer + interrupt for supervisor sign-off
+checkpointer = AsyncMongoDBSaver(motor_db)
+erx_graph = builder.compile(
+    checkpointer=checkpointer,
+    interrupt_before=["supervisor_review"]
+)
+1.3 — MongoDB-Only: Replacing Redis
+Redis is eliminated entirely. MongoDB serves every role Redis previously held. The trade-off is latency: MongoDB simple key operations are ~2–5ms versus Redis at ~0.1ms. For the eRx workloads in this platform — clinical workflows measured in seconds, not microseconds — this is an acceptable and deliberate trade for lower cost and operational simplicity.
+Role
+Was (Redis)
+Now (MongoDB)
+Pattern
+Event bus
+Redis Streams
+MongoDB Change Streams
+Native CDC on any collection write. Orchestrator watches the orders collection. Zero extra infrastructure.
+Cache / TTL
+Redis EXPIRE
+MongoDB TTL index
+Already used for eligibility (24h). Extend to NPI cache (24h), drug lookup (7d), session tokens (15min).
+Sessions
+Redis SET + EXPIRE
+sessions collection + TTL
+findOne by token, insert on login, TTL index auto-purges expired sessions.
+Rate limiting
+Redis INCR + EXPIRE
+Atomic findOneAndUpdate
+Sliding window via $inc + TTL. ~3ms per check. Acceptable for HTTP auth endpoints.
+Task queue
+Celery + Redis broker
+MongoDB work queue collection
+find_one_and_update atomically claims a task. Change Streams notify workers. Replaces Celery entirely.
+Pub/sub → SSE
+Redis PUBLISH
+Change Streams → SSE
+Motor watches collections; async generator yields SSE events to FastAPI StreamingResponse.
+1.4 — MongoDB Work Queue Pattern (Replaces Celery)
+# shared/task_queue.py — MongoDB-backed async task queue
+from beanie import Document
+from datetime import datetime, timedelta
+from pydantic import Field
+
+class Task(Document):
+    task_type:   str                          # e.g. "submit_prior_auth"
+    payload:     dict
+    status:      str = "pending"              # pending|in_progress|done|failed
+    worker_id:   str | None = None
+    result:      dict | None = None
+    error:       str | None = None
+    retry_count: int = 0
+    max_retries: int = 3
+    created_at:  datetime = Field(default_factory=datetime.utcnow)
+    locked_at:   datetime | None = None
+    expires_at:  datetime = Field(                # TTL index — auto purge after 7 days
+        default_factory=lambda: datetime.utcnow() + timedelta(days=7))
+
+    class Settings:
+        name = "task_queue"
+
+async def claim_task(worker_id: str, task_type: str) -> Task | None:
+    """Atomically claim the next pending task for this worker."""
+    return await Task.find_one_and_update(
+        {"status": "pending", "task_type": task_type},
+        {"$set": {"status": "in_progress", "worker_id": worker_id,
+                  "locked_at": datetime.utcnow()}},
+        sort=[("created_at", 1)],
+        return_document=True
+    )
+
+async def enqueue(task_type: str, payload: dict) -> Task:
+    task = Task(task_type=task_type, payload=payload)
+    await task.insert()
+    return task
+
+SECTION 2 — EXPERIENCE LAYER (UI)
+2.1 — Stack Summary
+Technology
+Role
+HTMX 2.0
+14 KB · CDN · Attribute-driven AJAX, SSE, form handling — zero authored JavaScript for data fetching
+Alpine.js 3
+15 KB · CDN · Component state for sidebar, modals, tabs, drag-drop, expand/collapse
+Jinja2
+FastAPI built-in · Template inheritance · Partials for HTMX swap targets · Server-side rendering
+Tailwind CSS
+Play CDN (dev) / Tailwind CLI binary (prod, no Node.js) · Optum design tokens as CSS custom properties
+SSE
+FastAPI EventSourceResponse + Motor Change Stream watcher · Real-time agent activity and order queue
+Inter font
+Google Fonts CDN · Web-safe equivalent to Optum Sans · Loaded as single stylesheet
+2.2 — Design Token Definitions
+:root {
+  /* Optum Brand */
+  --orange:      #FF612B;    --navy:        #002677;
+  --blue:        #1974D2;    --teal:        #007B8A;
+  --green:       #00A86B;    --red:         #E53935;
+  --amber:       #F59E0B;    --purple:      #7C3AED;
+
+  /* Surface ramp (dark UI) */
+  --bg-base:     #0C0F1A;    --bg-surface:  #141826;
+  --bg-card:     #1A2035;    --bg-hover:    #202840;
+  --bg-active:   #26304D;    --bg-border:   rgba(255,255,255,.07);
+
+  /* Text ramp */
+  --t1: #F1F3FA;  --t2: #8B95B5;  --t3: #505878;
+
+  /* Typography (Optum 10-class scale) */
+  --font-sans: 'Inter', 'Optum Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+  --tx-xs: .75rem;  --tx-sm: .875rem;  --tx-base: 1rem;
+  --tx-lg: 1.125rem; --tx-xl: 1.25rem; --tx-2xl: 1.5rem;
+
+  /* Radii & shadows */
+  --r-sm:4px; --r-md:8px; --r-lg:12px; --r-xl:16px;
+  --sh-card: 0 1px 3px rgba(0,0,0,.5), 0 4px 16px rgba(0,0,0,.25);
+}
+2.3 — Application Shell
+Wireframe — Application Shell
+┌────────────────────────────────────────────────────────────────────────────┐
+│  SIDEBAR (220px)          │  TOPBAR (52px)                                 │
+│  ┌──────────────────────┐ │  ┌──────────────────────────────────────────┐  │
+│  │ ⬡  eRx Platform      │ │  │ Dashboard    ·  Apr 30 2026             │  │
+│  │    MCP Orchestration  │ │  │                       [Export] [+New Rx]│  │
+│  ├──────────────────────┤ │  └──────────────────────────────────────────┘  │
+│  │ MAIN                  │ │                                                │
+│  │  ⬡  Dashboard    [12] │ │  CONTENT AREA  (scrollable)                   │
+│  │  ◈  Orders            │ │  ┌──────────────────────────────────────────┐  │
+│  │  ◎  Agent Monitor     │ │  │  Stats cards (4-up)                      │  │
+│  │  ≡  Log Viewer        │ │  ├──────────────────────────────────────────┤  │
+│  ├──────────────────────┤ │  │  Live Order Queue   │  Order Detail Panel │  │
+│  │ CLINICAL              │ │  │  (table, hx-poll)  │  (HTMX swap target) │  │
+│  │  ◆  Drug Interactions │ │  ├──────────────────────────────────────────┤  │
+│  │  ◇  Prior Auth   [47] │ │  │  Agent Activity Feed  (SSE stream)       │  │
+│  │  ◉  Eligibility       │ │  └──────────────────────────────────────────┘  │
+│  ├──────────────────────┤ │                                                │
+│  │  ⚙  Settings         │ │                                                │
+│  └──────────────────────┘ │                                                │
+└────────────────────────────────────────────────────────────────────────────┘
+2.4 — Dashboard Screen
+Wireframe — Dashboard
+┌─ STAT CARDS (hx-get='/partials/stats' hx-trigger='every 30s') ─────────────┐
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐   │
+│  │ Processed     │  │ Active Orders│  │ Avg Time     │  │ PA Pending   │   │
+│  │ Today         │  │              │  │              │  │              │   │
+│  │ 1,284  ↑8.3%  │  │   342        │  │  1.4 s       │  │    47 ⚠      │   │
+│  │ [orange top]  │  │ [blue top]   │  │ [green top]  │  │ [red top]    │   │
+│  └──────────────┘  └──────────────┘  └──────────────┘  └──────────────┘   │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─ LIVE QUEUE (hx-get='/partials/orders' hx-trigger='every 3s') ─┬─ DETAIL ──┐
+│  [Filter: All Status ▼] [Search…                    ]          │ RX-00483  │
+│  ┌────────┬──────────┬────────────────┬──────────┬──────────┐  │ PA Req.   │
+│  │ ORDER  │ PATIENT  │ DRUG           │ STAGE    │ STATUS   │  │ ────────  │
+│  ├────────┼──────────┼────────────────┼──────────┼──────────┤  │ Pipeline  │
+│  │RX-0481 │ Sarah M. │ Lisinopril 10mg│[elig mcp]│Verifying │  │ ✓ Patient │
+│  │RX-0482 │ James K. │ Metformin 500mg│[pharm mcp│Routing   │  │ ✓ Provider│
+│  │RX-0483*│ Aisha T. │ Humira 40mg    │[pa mcp]  │PA Req ⚠  │  │ ✓ Drug    │
+│  │RX-0484 │ Robert C.│ Atorvastatin   │[drug mcp]│Interact⚠ │  │ ✓ Elig.   │
+│  │RX-0485 │ Maria L. │ Sertraline 50mg│[done]    │Dispensed │  │ ⟳ PA...   │
+│  └────────┴──────────┴────────────────┴──────────┴──────────┘  │ ○ Pharmacy│
+└──────────────────────────────────────────────────────────────────┴───────────┘
+┌─ AGENT ACTIVITY (hx-ext='sse' sse-connect='/stream/agents') ───────────────┐
+│  ✓  eligibility › check_coverage  142ms  RX-0481  BlueCross               │
+│  ⚠  drug › check_interactions  MAJOR  RX-0484  Warfarin × Atorvastatin    │
+│  ✓  pharmacy › route_prescription  210ms  RX-0482  CVS #4821              │
+│  ⟳  prior_auth › submit_pa  RX-0483  Aetna portal  1.2s elapsed...       │
+└─────────────────────────────────────────────────────────────────────────────┘
+2.5 — Agent Monitor Screen
+Wireframe — Agent Monitor
+┌─ AGENT STATUS GRID (hx-get='/partials/agents' hx-trigger='every 5s') ──────┐
+│  ┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐ │
+│  │ ● Patient Agent     │  │ ● Provider Agent    │  │ ● Prescriber Agent  │ │
+│  │   :8101  p95: 84ms  │  │   :8102  p95: 95ms  │  │   :8103 p95: 211ms  │ │
+│  │   Tools: 3 active   │  │   Tools: 4 active   │  │   Tools: 5 active   │ │
+│  └─────────────────────┘  └─────────────────────┘  └─────────────────────┘ │
+│  ┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐ │
+│  │ ● Orders Agent      │  │ ● Drug Agent        │  │ ● Sig Agent         │ │
+│  │   :8104  p95: 165ms │  │   :8105  p95: 93ms  │  │   :8106  p95: 47ms  │ │
+│  └─────────────────────┘  └─────────────────────┘  └─────────────────────┘ │
+│  ┌─────────────────────┐  ┌─────────────────────┐  ┌─────────────────────┐ │
+│  │ ◑ Eligibility Agent │  │ ● Pharmacy Agent    │  │ ● Prior Auth Agent  │ │
+│  │   :8107  p95:1800ms │  │   :8108  p95:178ms  │  │   :8109  p95:320ms  │ │
+│  │   ⚠ PBM latency     │  │                     │  │                     │ │
+│  └─────────────────────┘  └─────────────────────┘  └─────────────────────┘ │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─ LANGGRAPH WORKFLOW — LIVE (SSE) ───────────────────────────────────────────┐
+│  RX-00486  [Patient]──[Provider]──[Prescriber]──▶[Eligibility]──[Pharmacy]  │
+│             ✓          ✓           ✓             ⟳ 340ms...                 │
+│  RX-00487  [Patient]──[Provider]──◉ PAUSED: Supervisor sign-off required   │
+│             ✓          ✓           [ACTION REQUIRED]  [Approve] [Reject]    │
+└─────────────────────────────────────────────────────────────────────────────┘
+2.6 — Log Viewer Screen
+Wireframe — Log Viewer
+┌─ FILTERS (hx-get='/partials/logs' hx-include='form' hx-trigger='change') ──┐
+│  [All Levels ▼]  [All Services ▼]  [Last 1 hour ▼]  [Search…          ]    │
+│   12,940 INFO      1,720 WARN       171 ERROR        Auto-refresh: 5s      │
+└─────────────────────────────────────────────────────────────────────────────┘
+┌─ LOG FEED (font-mono, auto-scroll) ─────────────────────────────────────────┐
+│  09:41:22  INFO   eligibility  check payer=aetna status=covered ms=142      │
+│  09:41:21  INFO   mcp-drug     lookup ndc=00074-9374-02 cache=miss ms=31    │
+│  09:41:20  ERROR  mcp-drug     interaction severity=MAJOR warfarin+atorva   │
+│  09:41:19  INFO   orchestrator fan_out order=RX-00486 agents=3 parallel     │
+│  09:41:18  WARN   eligibility  pbm_slow payer=express_scripts ms=1820       │
+│  09:41:17  INFO   mcp-pharmacy route CVS#4821 in_network=true ms=210        │
+└─────────────────────────────────────────────────────────────────────────────┘
+2.7 — HTMX Partial Response Pattern
+# FastAPI — returns only the HTML fragment HTMX needs, not the full page
+@router.get("/partials/orders", response_class=HTMLResponse)
+async def orders_partial(request: Request, status: str = "all", q: str = ""):
+    orders = await OrderService.search(status=status, query=q, limit=50)
+    return templates.TemplateResponse("partials/orders_table.html",
+                                      {"request": request, "orders": orders})
+
+# SSE — LangGraph graph events streamed as Server-Sent Events
+@router.get("/stream/agents")
+async def agent_stream():
+    async def gen():
+        async with motor_db["orders"].watch() as stream:
+            async for event in stream:
+                data = json.dumps({
+                    "order_id":  event["documentKey"]["_id"],
+                    "operation": event["operationType"],
+                    "update":    event.get("updateDescription", {}),
+                })
+                yield f"data: {data}\n\n"
+    return StreamingResponse(gen(), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache",
+                                      "X-Accel-Buffering": "no"})
+
+SECTION 3 — PATIENT DOMAIN
+Patient  Demographics · Identity · PHI owner
+MCP Server
+:8101
+The Patient domain is the PHI anchor of the platform. It owns all patient demographics, insurance identifiers, and allergy records. Every other domain receives only the minimum necessary patient fields — the Patient agent is the sole gatekeeper of the full record. All access is logged to the audit_log collection.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+patient_lookup
+id: str | mbi: str | name+dob
+PatientRecord
+Primary patient lookup by MBI, internal ID, or name+DOB combination. Returns full demographic record.
+patient_create
+demographics: PatientCreate
+PatientRecord
+Create a new patient. Checks for duplicates via probabilistic matching before insert.
+patient_update
+id: str, updates: dict
+PatientRecord
+Update demographics. All changes logged to patient.change_history array.
+patient_validate
+id: str
+ValidationResult
+Validate patient is active, has valid insurance IDs, and no identity conflicts.
+patient_allergies
+id: str
+list[Allergy]
+Return full allergy list for drug interaction cross-checking by Drug agent.
+patient_search
+query: str, limit: int
+list[PatientSummary]
+Fuzzy search across name, MBI, DOB for provider-facing search.
+MCP Resources
+Resource URI
+Description
+patient://record/{patient_id}
+Full patient record — PHI — access logged on every read
+patient://summary/{patient_id}
+Non-PHI summary (age band, gender, active status) for other agents
+patient://allergies/{patient_id}
+Allergy list for drug safety cross-check
+MongoDB Collection Schema (Beanie)
+from beanie import Document, Indexed
+from pydantic import BaseModel, Field
+from datetime import date, datetime
+
+class Address(BaseModel):
+    street: str; city: str; state: str; zip: str
+
+class Insurance(BaseModel):
+    payer_id: str; member_id: str; group_id: str | None = None
+    plan_name: str; relationship: str = "self"  # self|spouse|child
+
+class Allergy(BaseModel):
+    allergen: str; reaction: str; severity: str   # mild|moderate|severe
+    onset_date: date | None = None
+
+class ChangeEvent(BaseModel):
+    field: str; old_val: str; new_val: str
+    changed_at: datetime; changed_by: str  # agent name
+
+class Patient(Document):
+    mbi:          Indexed(str, unique=True)    # Medicare Beneficiary Identifier
+    first_name:   str                          # encrypted at write
+    last_name:    str                          # encrypted at write
+    dob:          date
+    gender:       str                          # M|F|U
+    address:      Address
+    phone:        str | None = None            # encrypted
+    email:        str | None = None            # encrypted
+    insurances:   list[Insurance] = []
+    allergies:    list[Allergy] = []
+    is_active:    bool = True
+    change_history: list[ChangeEvent] = []
+    created_at:   datetime = Field(default_factory=datetime.utcnow)
+    updated_at:   datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "patients"
+        indexes = [
+            [("last_name", 1), ("dob", 1)],
+            [("insurances.member_id", 1)],
+        ]
+Business Rules
+No patient record is returned without an audit log entry naming the calling agent and order_id context.
+Duplicate detection: probabilistic match on name + DOB + ZIP — score ≥ 0.85 blocks create and returns candidates.
+PHI fields (first_name, last_name, phone, email) are encrypted with cryptography.fernet before write; decrypted on read within the Patient service only.
+patient_summary resource returns age band (not DOB), gender, and active status — no name, address, or MBI.
+Allergy cross-check: the Drug agent calls patient_allergies before any drug interaction check.
+Soft delete only — is_active=False; records are never physically deleted (HIPAA retention).
+External Integrations
+System
+Purpose
+MPI (Master Patient Index)
+Identity matching service for deduplication across enterprise patient records
+USPS Address API
+Address standardization and validation on create/update
+CMS MBI Lookup
+Medicare Beneficiary Identifier validation against CMS registry
+Test Scenarios
+Scenario
+Expected Outcome
+Lookup by valid MBI
+Returns PatientRecord; audit_log entry created
+Create with duplicate name+DOB+ZIP
+Returns 409 with duplicate candidates list
+PHI field encryption
+Stored document in MongoDB contains ciphertext, not plaintext
+patient_summary hides PII
+Response contains no name, MBI, or address fields
+Allergy list cross-check
+Returns list including inactive allergies for drug safety
+Wireframe — Patient Screen
+┌─ PATIENT SEARCH ────────────────────────────────────────────────────────────┐
+│  [Search by name, MBI, DOB…                        ] [Search]               │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │ NAME              DOB         MBI           STATUS    ALLERGIES      │   │
+│  │ Smith, Sarah A.   1982-04-12  1EG4-TE5-MK72 ● Active  Penicillin(1) │   │
+│  │ Smith, Sarah B.   1982-04-12  2AB1-CD3-NP91 ● Active  None          │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+├─ PATIENT DETAIL (hx-get='/partials/patient/{id}') ──────────────────────────┤
+│  Sarah A. Smith  ·  DOB: 1982-04-12  ·  F  ·  MBI: 1EG4-TE5-MK72          │
+│  Insurance: BlueCross PPO  Member# 88412  Group: GA-BCB                    │
+│  Allergies: ⚠ Penicillin (Severe — Anaphylaxis)                            │
+│  Address:  123 Main St, Atlanta GA 30301                                   │
+│  [Edit] [View Orders] [Audit Log]                                           │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+SECTION 4 — PROVIDER DOMAIN
+Provider  NPI · Organizations · Affiliations · Network status
+MCP Server
+:8102
+Provider is the parent domain covering all healthcare entities — both organizational (NPI Type 2: hospitals, clinics, group practices) and individual practitioners (NPI Type 1: MDs, NPs, PAs, RNs). It validates that a provider entity is active and credentialed. Crucially, it manages the affiliation link between an individual and their supervising organization — used by the orchestrator to determine whether supervisor co-sign is required on a prescription (e.g., a PA drafting a Schedule II order).
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+provider_lookup
+npi: str
+ProviderRecord
+Lookup any NPI (Type 1 or Type 2) from NPPES registry. Returns full provider profile with taxonomy codes.
+provider_validate
+npi: str
+ValidationResult
+Confirm provider is active, not excluded (OIG LEIE), and taxonomy code matches expected role.
+provider_affiliations
+npi: str
+list[Affiliation]
+Return all active practice affiliations for an individual provider — org name, NPI, role, supervising_md.
+org_lookup
+org_npi: str
+OrgRecord
+Lookup an organizational provider — practice name, address, taxonomy, group members.
+provider_search
+name: str, state: str, taxonomy: str
+list[ProviderSummary]
+Search NPPES by name + state + taxonomy code. Used for prescriber assignment flows.
+requires_supervision
+npi: str, drug_schedule: str
+SupervisionResult
+Determine if this provider requires a supervising MD co-sign for the given DEA drug schedule.
+MCP Resources
+Resource URI
+Description
+provider://profile/{npi}
+Full NPI registry profile: name, address, taxonomy, status
+provider://org/{org_npi}/members
+All individual providers affiliated with this organization
+provider://supervision/{npi}
+Supervision requirements for this provider by drug schedule
+MongoDB Collection Schema (Beanie)
+class Affiliation(BaseModel):
+    org_npi:       str        # NPI of the practice/hospital
+    org_name:      str
+    role:          str        # attending|resident|pa|np|locum
+    is_primary:    bool = True
+    supervising_md_npi: str | None = None   # Required for PA/NP
+    effective_date: date
+    end_date:       date | None = None
+
+class ProviderRecord(Document):
+    npi:           Indexed(str, unique=True)
+    npi_type:      int        # 1=Individual, 2=Organization
+    first_name:    str | None = None
+    last_name:     str | None = None
+    org_name:      str | None = None
+    taxonomy_code: str        # e.g. "207Q00000X" = Family Medicine
+    taxonomy_desc: str
+    is_active:     bool = True
+    is_excluded:   bool = False   # OIG LEIE exclusion flag
+    address:       Address
+    affiliations:  list[Affiliation] = []
+    phone:         str | None = None
+    last_verified: datetime = Field(default_factory=datetime.utcnow)
+    cached_until:  datetime   # TTL — re-verify from NPPES after expiry
+
+    class Settings:
+        name = "providers"
+        indexes = [[("last_name",1),("taxonomy_code",1)],
+                   [("affiliations.org_npi",1)]]
+Business Rules
+Any provider with is_excluded=True raises a hard stop — order cannot proceed regardless of drug type.
+requires_supervision returns True for NP/PA providers when drug_schedule is II or III.
+When supervisor co-sign is required, the orchestrator graph pauses at 'supervisor_review' node — the supervising MD's NPI must be in the provider's affiliations.supervising_md_npi field.
+Provider records are cached with a cached_until TTL (24 hours for active, 7 days for inactive). Stale records trigger NPPES re-verification on next lookup.
+Taxonomy code 209000000X (Student) and 390200000X (Student — Allied Health) always require supervision regardless of schedule.
+Org NPI lookups populate the practice context used by the Prescriber agent for DEA site registration validation.
+External Integrations
+System
+Purpose
+NPPES NPI Registry API
+Real-time NPI lookup and verification — free, public CMS API
+OIG LEIE Database
+Office of Inspector General exclusion list — checked on every provider_validate call
+CAQH ProView
+Provider credentialing data — practice affiliations, malpractice coverage (Phase 3+)
+Test Scenarios
+Scenario
+Expected Outcome
+Lookup valid individual NPI
+Returns ProviderRecord with affiliations populated
+Lookup excluded provider (OIG)
+Returns is_excluded=True; order workflow halted
+PA requires supervision (Sched II)
+requires_supervision returns True; graph pauses for MD co-sign
+MD does not require supervision
+requires_supervision returns False; graph continues to Prescriber
+Stale cache triggers re-verify
+cached_until < now → NPPES API called; record refreshed
+Wireframe — Provider Screen
+┌─ PROVIDER LOOKUP ────────────────────────────────────────────────────────────┐
+│  [NPI:  1234567890          ] [Lookup]                                       │
+│  ┌──────────────────────────────────────────────────────────────────────┐   │
+│  │ Dr. Kevin Shah MD   ·   NPI: 1234567890   ·   ● Active               │   │
+│  │ Taxonomy: 207R00000X — Internal Medicine                             │   │
+│  │ Practice: Emory Medical Group  ·  NPI: 1987654321                   │   │
+│  │ Supervision required: No (MD — independent prescriber)              │   │
+│  │ OIG Exclusion: ✓ Clear                                               │   │
+│  └──────────────────────────────────────────────────────────────────────┘   │
+│                                                                              │
+│  ─── Affiliation Detail ──────────────────────────────────────────────────  │
+│  Emory Medical Group  ·  Primary  ·  Attending  ·  Since 2019-03-01         │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+SECTION 5 — PRESCRIBER DOMAIN
+Prescriber  DEA · State License · EPCS · Controlled Substances
+MCP Server
+:8103
+Prescriber is a specialized role domain focused exclusively on the legal authority to write prescriptions. While Provider confirms who a clinician is and where they practice, Prescriber confirms what they are legally allowed to prescribe, in which states, and for which drug schedules. It validates DEA registration, state medical licenses, and EPCS (Electronic Prescribing for Controlled Substances) enrollment for Schedule II–V drugs.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+validate_dea
+dea_number: str, state: str
+DEAValidation
+Validate DEA registration: active status, state match, schedule authority (II–V), expiry date.
+validate_state_license
+npi: str, state: str
+LicenseValidation
+Confirm active state medical license in the prescribing state. Checks expiry and any board actions.
+check_epcs_enrollment
+npi: str
+EPCSStatus
+Confirm prescriber is enrolled in EPCS for controlled substance e-prescribing.
+get_prescribing_authority
+npi: str, ndc: str, state: str
+AuthorityResult
+Aggregate check: DEA + license + EPCS + drug schedule → single pass/fail with reason codes.
+prescriber_preferences
+npi: str
+Preferences
+Return prescriber's preferred pharmacy networks, formulary preferences, and notification settings.
+pdmp_check
+npi: str, patient_mbi: str
+PDMPResult
+Query state PDMP (Prescription Drug Monitoring Program) for patient's controlled substance history.
+MCP Resources
+Resource URI
+Description
+prescriber://authority/{npi}/{state}
+Full prescribing authority record for this NPI in this state
+prescriber://dea/{dea_number}
+DEA registration details and schedule authorities
+prescriber://preferences/{npi}
+Prescriber preferences for pharmacy routing and notifications
+MongoDB Collection Schema (Beanie)
+class DEARegistration(BaseModel):
+    dea_number:    str
+    state:         str
+    schedules:     list[str]    # ["II","III","IV","V"]
+    expiry_date:   date
+    is_active:     bool
+
+class StateLicense(BaseModel):
+    state:         str
+    license_num:   str
+    expiry_date:   date
+    is_active:     bool
+    board_actions: list[str] = []
+
+class PrescriberRecord(Document):
+    npi:           Indexed(str, unique=True)
+    dea_registrations: list[DEARegistration] = []
+    state_licenses:    list[StateLicense] = []
+    epcs_enrolled:     bool = False
+    epcs_enrolled_date: date | None = None
+    preferences:   dict = {}
+    last_pdmp_check: datetime | None = None
+    cached_until:  datetime
+
+    class Settings:
+        name = "prescribers"
+        indexes = [[("dea_registrations.dea_number",1)],
+                   [("dea_registrations.state",1)]]
+Business Rules
+Schedule II prescriptions require: valid DEA for that state + active state license + EPCS enrollment. All three must pass or the order is rejected.
+DEA expiry within 30 days triggers a WARNING logged to audit_log — order proceeds but prescriber is notified.
+PDMP check is mandatory for all Schedule II–IV controlled substance prescriptions.
+A prescriber with any active board_actions against their license requires manual review — order pauses at supervisor_review node.
+EPCS enrollment check caches for 7 days. DEA and license validation cache for 24 hours.
+get_prescribing_authority is the single call the orchestrator makes — it aggregates all sub-checks internally.
+External Integrations
+System
+Purpose
+DEA Diversion Control
+DEA registration lookup — SOAP API or licensed data feed
+State Medical Boards
+License validation per state — varies by state (some have public APIs, some require licensed data)
+EPCS Registry
+Surescripts EPCS enrollment verification
+State PDMP APIs
+Prescription Drug Monitoring Programs — one per state, varies by protocol
+Test Scenarios
+Scenario
+Expected Outcome
+Valid DEA + license + EPCS
+get_prescribing_authority returns PASS
+Expired DEA for prescribing state
+Returns FAIL with DEA_EXPIRED reason code
+Schedule II, EPCS not enrolled
+Returns FAIL with EPCS_REQUIRED reason code
+Board action on license
+Order paused; supervisor_review interrupt triggered
+PDMP check caches correctly
+Second call within 7 days does not hit PDMP API
+Wireframe — Prescriber Screen
+┌─ PRESCRIBER AUTHORITY CHECK ─────────────────────────────────────────────────┐
+│  NPI: 1234567890   Drug: Oxycodone 10mg (Schedule II)   State: Georgia       │
+│                                                                               │
+│  ✓  DEA Registration   DEA# AB1234563   GA   Schedules: II–V  Exp 2027-06   │
+│  ✓  State License      GA Medical License #12345   Active   Exp 2026-12     │
+│  ✓  EPCS Enrolled      Since 2021-03-15                                      │
+│  ✓  PDMP Clear         No flags for this patient in GA PDMP                  │
+│                                                                               │
+│  ┌─ RESULT ───────────────────────────────────────────────────────────────┐  │
+│  │  ✓ AUTHORIZED  —  Dr. Shah may e-prescribe Schedule II in Georgia      │  │
+│  └────────────────────────────────────────────────────────────────────────┘  │
+└───────────────────────────────────────────────────────────────────────────────┘
+
+SECTION 6 — ORDERS DOMAIN
+Orders  Prescription lifecycle · Refills · History
+MCP Server
+:8104
+The Orders domain manages the complete lifecycle of prescription orders from creation to dispense or cancellation. It enforces business rules around refill limits, days supply, and refill-too-soon logic. Every state transition is recorded in the order's history array. The Orders collection is the primary record that other domain agents read for workflow context.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+create_order
+rx: RxCreate
+PrescriptionOrder
+Create a new prescription order. Assigns order ID, sets initial status to DRAFT.
+submit_order
+order_id: str
+PrescriptionOrder
+Transition DRAFT → SUBMITTED. Triggers orchestrator to begin full validation workflow.
+refill_order
+order_id: str, requested_by: str
+PrescriptionOrder
+Initiate a refill. Validates: refills_remaining > 0, days_supply not too soon, drug not discontinued.
+cancel_order
+order_id: str, reason: str
+PrescriptionOrder
+Cancel an order. Soft cancel — status set to CANCELLED, reason logged, pharmacy notified.
+get_order
+order_id: str
+PrescriptionOrder
+Retrieve full order document including embedded status history and agent trace.
+list_patient_orders
+patient_id: str, status: str
+list[OrderSummary]
+List all orders for a patient, optionally filtered by status. Sorted by created_at DESC.
+update_order_status
+order_id: str, status: str, agent: str, notes: str
+PrescriptionOrder
+Internal — domain agents call this to advance order through pipeline stages.
+MCP Resources
+Resource URI
+Description
+orders://patient/{patient_id}/active
+All active orders for a patient — used by Drug agent for interaction context
+orders://order/{order_id}/history
+Full status history array for audit and UI display
+orders://queue/pending
+Orders awaiting processing — consumed by orchestrator
+MongoDB Collection Schema (Beanie)
+class StatusEvent(BaseModel):
+    status:    str; agent: str; timestamp: datetime; notes: str = ""
+
+class PrescriptionOrder(Document):
+    patient_id:    Indexed(str)
+    provider_npi:  str         # Ordering provider
+    prescriber_npi: str        # Signing prescriber (may differ for PA/NP orders)
+    drug_ndc:      Indexed(str)
+    drug_name:     str         # Snapshot at order time
+    quantity:      float; quantity_unit: str  # e.g. 30, "TAB"
+    days_supply:   int; refills: int = 0; refills_remaining: int = 0
+    sig_text:      str; sig_structured: dict | None = None
+    status:        Indexed(str) = "draft"
+    status_history: list[StatusEvent] = []
+    eligibility_result_id: str | None = None
+    pa_id:         str | None = None
+    pharmacy_ncpdp: str | None = None
+    dispense_date: datetime | None = None
+    agent_trace:   list[dict] = []  # LangGraph node outputs appended here
+    created_at:    Indexed(datetime) = Field(default_factory=datetime.utcnow)
+    updated_at:    datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "orders"
+        indexes = [[("patient_id",1),("status",1),("created_at",-1)],
+                   [("status",1),("created_at",1)]]
+Business Rules
+Refill logic: next_fill_date = dispense_date + (days_supply * 0.75). Refill request before next_fill_date → REFILL_TOO_SOON warning.
+Schedule II drugs: refills_remaining is always 0. Each refill requires a new order.
+Order transitions must follow the state machine: DRAFT → SUBMITTED → VERIFYING → VERIFIED → ROUTING → DISPENSED (or CANCELLED at any stage, or FAILED).
+agent_trace appends a dict for each LangGraph node completion: {node, duration_ms, result_summary, timestamp}.
+Orders older than 1 year with status DISPENSED or CANCELLED are archived to an orders_archive collection via a nightly task.
+Duplicate order detection: warn if same patient + same NDC has an active order within the past 30 days.
+External Integrations
+System
+Purpose
+LangGraph Orchestrator
+Watches orders://queue/pending via Change Stream to trigger new workflow runs
+Pharmacy Agent
+Receives pharmacy_ncpdp and dispense_date on DISPENSED transition
+Celery (replaced)
+Now uses MongoDB task_queue collection for async dispense status polling
+Test Scenarios
+Scenario
+Expected Outcome
+Create and submit order
+status transitions DRAFT → SUBMITTED; status_history records both events
+Refill too soon (75% rule)
+Returns REFILL_TOO_SOON with next_allowed_date
+Schedule II refill attempt
+Returns SCHEDULE_II_NO_REFILLS; requires new order
+Cancel in-flight order
+status set to CANCELLED; pharmacy notified via task queue
+Duplicate order detection
+Warning returned; order created but flagged for prescriber review
+
+SECTION 7 — DRUG DOMAIN
+Drug  NDC · RxNorm · Interactions · Formulary · Scheduling
+MCP Server
+:8105
+The Drug domain is the clinical safety engine of the platform. It handles drug identification (NDC to RxNorm mapping), drug-drug interaction checking, drug-allergy cross-referencing, DEA scheduling, formulary lookup, and therapeutic alternative recommendations. It runs concurrently with Patient and Provider at workflow start because its outputs gate the Eligibility and Prior Auth checks.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+lookup_drug
+ndc: str
+DrugRecord
+Full drug profile: NDC, RxNorm CUI, name, strength, form, manufacturer, DEA schedule.
+check_interactions
+ndcs: list[str], allergies: list[str]
+InteractionReport
+Drug-drug AND drug-allergy interaction check. Returns ranked severity list (major/moderate/minor).
+get_alternatives
+ndc: str, payer_id: str
+list[Alternative]
+Therapeutic alternatives at lower formulary tier. Used when original drug requires PA or is excluded.
+get_schedule
+ndc: str
+ScheduleResult
+Return DEA controlled substance schedule (II–V) or 'non-controlled'.
+drug_search
+query: str
+list[DrugSummary]
+Search by brand name, generic name, or partial NDC. Used for prescriber drug-selection UI.
+validate_quantity
+ndc: str, quantity: float, days_supply: int
+QuantityCheck
+Validate quantity against standard dosing: max dose/day, quantity limits per NDC.
+MCP Resources
+Resource URI
+Description
+drug://formulary/{payer_id}/{ndc}
+Formulary status: tier, PA required, qty limits, step therapy for this payer+drug
+drug://interactions/{ndc}
+Known interaction pairs for this NDC — loaded from interaction database
+drug://schedule/{ndc}
+DEA scheduling reference data
+MongoDB Collection Schema (Beanie)
+class DrugRecord(Document):
+    ndc:          Indexed(str, unique=True)   # 11-digit NDC
+    rxcui:        Indexed(str)                # RxNorm Concept Unique Identifier
+    brand_name:   str; generic_name:  str
+    strength:     str; form:          str     # e.g. "10 MG", "TAB"
+    manufacturer: str
+    dea_schedule: str | None = None           # "II","III","IV","V" or None
+    is_active:    bool = True
+    ndc_11:       str  # normalized 5-4-2 format
+    cached_at:    datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "drugs"
+        indexes = [[("rxcui",1)],[("generic_name",1)],[("brand_name",1)]]
+
+class InteractionPair(Document):
+    ndc_a:        Indexed(str); ndc_b: Indexed(str)
+    rxcui_a:      str;          rxcui_b: str
+    severity:     str           # "major"|"moderate"|"minor"
+    description:  str; mechanism: str | None = None
+    source:       str           # "rxnorm"|"fdb"|"medispan"
+
+    class Settings:
+        name = "drug_interactions"
+        indexes = [[("ndc_a",1),("ndc_b",1)]]
+Business Rules
+Major interactions: hard stop. Order cannot proceed without prescriber acknowledgment (supervisor_review interrupt if agent is PA/NP).
+Drug-allergy cross-check always runs against the Patient agent's allergy list — the Drug agent calls patient_allergies before returning an interaction report.
+Formulary check: if Tier 4+ and PA required, sets requires_pa=True on ErxState before Eligibility node runs.
+Quantity validation uses a built-in rules table per RxCUI — e.g., max 30-day supply for Schedule II, max quantity per NDC form.
+Drug records cache for 7 days (stable reference data). Interaction pairs cache for 30 days.
+When no NDC match is found, fall back to RxNorm API before returning NOT_FOUND.
+External Integrations
+System
+Purpose
+NLM RxNorm API
+Drug lookup and NDC-to-RxCUI mapping — free public API, Phase 1–2
+NLM RxNorm Interaction
+Drug interaction API — free, used as baseline in Phase 1–2
+FDB / Medi-Span
+Licensed clinical drug database — comprehensive interactions, Phase 3+ (cost item)
+PBM Formulary API
+Per-payer formulary tier and PA requirement lookups
+Test Scenarios
+Scenario
+Expected Outcome
+Lookup by valid NDC
+Returns DrugRecord with all fields populated
+Major drug-drug interaction
+Returns InteractionReport severity=major; order halted
+Drug-allergy cross-check
+Allergy match returns severity=severe; hard stop
+Formulary tier 4 sets requires_pa
+ErxState.requires_pa = True after drug check
+NDC not found, RxNorm fallback
+Falls back to RxNorm API; returns result or NOT_FOUND
+
+SECTION 8 — SIG DOMAIN
+Sig  NCPDP Structured Sig · Parsing · Safety validation
+MCP Server
+:8106
+The Sig domain parses, validates, and normalizes prescription sig (signa) codes. A sig describes how the patient takes their medication: dose, route, frequency, duration, and special instructions. Free-text sigs are common in incoming orders and must be parsed into the NCPDP Structured Sig format for safe electronic transmission and dispense label generation. Ambiguous or unsafe sigs are flagged before the order reaches the pharmacy.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+parse_sig
+sig_text: str, ndc: str
+StructuredSig
+Parse free-text sig into NCPDP Structured Sig components. Uses drug context to disambiguate dose units.
+validate_sig
+sig: StructuredSig, ndc: str
+SigValidation
+Validate structured sig against drug-specific safety rules: max dose, route appropriate for form, duration limits.
+normalize_sig
+sig_text: str
+str
+Normalize free-text sig to canonical form without full parsing. Used for display and search.
+generate_label_text
+sig: StructuredSig, language: str
+str
+Generate patient-facing label text from structured sig. Supports en/es. Used by pharmacy for dispense label.
+MCP Resources
+Resource URI
+Description
+sig://templates/{drug_class}
+Standard sig templates for common drug classes — pre-validated patterns
+sig://safety_rules/{rxcui}
+Drug-specific sig safety rules: max dose/day, route restrictions
+MongoDB Collection Schema (Beanie)
+class SigComponent(BaseModel):
+    dose_quantity:   float | None = None
+    dose_unit:       str | None = None    # "TAB","MG","ML","PUFF"
+    route:           str | None = None    # "PO","SQ","INH","TOP"
+    frequency:       str | None = None    # "QD","BID","TID","PRN"
+    duration:        int | None = None    # days
+    duration_unit:   str | None = None
+    special_instr:   str | None = None
+    refill_instr:    str | None = None
+
+class ParsedSig(Document):
+    order_id:        Indexed(str)
+    raw_text:        str
+    structured:      SigComponent
+    is_valid:        bool
+    warnings:        list[str] = []
+    errors:          list[str] = []
+    label_en:        str | None = None
+    label_es:        str | None = None
+    parsed_at:       datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "parsed_sigs"
+        indexes = [[("order_id",1)]]
+Business Rules
+Sigs that cannot be parsed (ambiguous dose, unknown abbreviation) produce is_valid=False — order is held for prescriber clarification.
+Maximum dose validation: parsed dose × frequency must not exceed the drug's maximum daily dose from the safety rules resource.
+Route validation: injectable drugs with route=PO → WARNING. Oral drugs with route=SQ → ERROR.
+Free-text sigs containing 'as directed', 'per package insert', or 'ud' are flagged — pharmacies require structured instructions.
+All sigs are stored in parsed_sigs for audit and label reproduction — never re-parse a sig that has already been validated.
+External Integrations
+System
+Purpose
+NCPDP Structured Sig Standard
+Industry standard for sig encoding — parse outputs conform to NCPDP SCRIPT 10.6 sig element
+RxNorm (via Drug Agent)
+Drug context (form, route, strength) fetched from Drug agent for dose disambiguation
+Test Scenarios
+Scenario
+Expected Outcome
+Parse 'Take 1 tab by mouth daily'
+Returns dose=1, unit=TAB, route=PO, freq=QD
+Ambiguous: 'Take as directed'
+is_valid=False; AMBIGUOUS_SIG error code
+Dose exceeds max daily dose
+is_valid=False; DOSE_EXCEEDS_MAX warning
+Injectable drug with route=PO
+is_valid=False; ROUTE_MISMATCH error
+Generate label text (Spanish)
+Returns correct Spanish label from structured sig
+
+SECTION 9 — PHARMACY DOMAIN
+Pharmacy  NCPDP directory · Routing · Dispense tracking
+MCP Server
+:8107
+The Pharmacy domain manages pharmacy directory lookups, intelligent prescription routing, and dispense status tracking. It routes each prescription to the most appropriate pharmacy based on patient preference, network status, drug availability (specialty pharmacies), and geographic proximity. It also tracks the downstream dispense lifecycle via RxFill message polling.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+find_pharmacy
+patient_id: str, ndc: str, filters: dict
+list[PharmacySummary]
+Find eligible pharmacies: in-network, near patient, specialty-capable for this drug.
+route_prescription
+order_id: str, pharmacy_ncpdp: str
+RoutingResult
+Route the prescription to the selected pharmacy via NCPDP NewRx transaction.
+get_dispense_status
+order_id: str
+DispenseStatus
+Check dispense status: RECEIVED|IN_FILL|DISPENSED|TRANSFERRED|RETURNED.
+transfer_prescription
+order_id: str, new_pharmacy_ncpdp: str
+TransferResult
+Initiate prescription transfer to a new pharmacy. Cancels original routing.
+specialty_eligible
+ndc: str
+bool
+Determine if drug requires a specialty pharmacy (biologics, REMS drugs, cold-chain).
+MCP Resources
+Resource URI
+Description
+pharmacy://directory/{ncpdp_id}
+Full pharmacy record: name, address, hours, specialty capabilities, NPI
+pharmacy://near/{zip}/{radius_miles}
+Geospatial query — pharmacies within radius of ZIP code
+pharmacy://specialty/{drug_class}
+List of specialty pharmacies accredited for this drug class
+MongoDB Collection Schema (Beanie)
+class PharmacyRecord(Document):
+    ncpdp_id:      Indexed(str, unique=True)
+    npi:           str
+    name:          str; chain:          str | None = None
+    address:       Address
+    phone:         str; fax: str | None = None
+    hours:         dict    # {"mon": "08:00-20:00", ...}
+    is_specialty:  bool = False
+    specialty_accreditations: list[str] = []   # ["URAC","ACHC","biologics"]
+    is_24hr:       bool = False
+    is_active:     bool = True
+    location:      dict    # GeoJSON Point for geospatial queries
+    last_verified: datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "pharmacies"
+        indexes = [
+            [("location", "2dsphere")],    # Geospatial index for proximity queries
+            [("is_specialty",1),("specialty_accreditations",1)],
+        ]
+Business Rules
+Specialty drugs (biologics, REMS, cold-chain) must route to a specialty-accredited pharmacy — standard retail pharmacy routing is blocked.
+Patient's preferred pharmacy (stored in Patient record) is selected first if in-network and capable for the drug.
+Geospatial proximity query uses the 2dsphere index — returns pharmacies within configurable radius (default 10 miles).
+Dispense status is polled via a MongoDB task_queue job every 4 hours after routing. Change Stream notifies the HTMX UI on status change.
+A prescription that has not received a dispense confirmation within 72 hours of routing triggers an alert to the prescriber.
+External Integrations
+System
+Purpose
+NCPDP Provider Directory
+70,000+ pharmacy records — loaded and refreshed monthly
+Surescripts Network
+NCPDP NewRx routing and RxFill dispense status messages
+Specialty Pharmacy Network
+URAC/ACHC accredited specialty pharmacy directory for biologic routing
+Test Scenarios
+Scenario
+Expected Outcome
+Route to in-network preferred pharmacy
+RoutingResult success; order.pharmacy_ncpdp updated
+Biologic drug → specialty pharmacy only
+Standard pharmacy options filtered out; only specialty returned
+Dispense status poll — DISPENSED
+order.status updated to DISPENSED; change stream fires
+No eligible pharmacy in radius
+Returns empty list; alert raised for manual pharmacy selection
+Transfer to new pharmacy
+Original routing cancelled; NewRx sent to new pharmacy
+
+SECTION 10 — ELIGIBILITY DOMAIN
+Eligibility  PBM coverage · Formulary · Copay · Benefits
+MCP Server
+:8108
+The Eligibility domain performs real-time benefit verification against the patient's pharmacy benefit manager (PBM). It confirms drug coverage, determines formulary tier, calculates patient copay/coinsurance, detects coverage gaps, and identifies step therapy or quantity limit requirements. Its output directly determines whether a Prior Authorization is required before the order can be routed to pharmacy.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+check_eligibility
+patient_id: str, ndc: str, payer_id: str
+EligibilityResult
+Real-time NCPDP D.0 eligibility transaction to PBM. Returns coverage status, tier, copay, PA flag.
+get_formulary_status
+ndc: str, payer_id: str
+FormularyStatus
+Formulary tier (1–5), coverage status, quantity limits, step therapy drugs required.
+calculate_copay
+eligibility_id: str
+CopayBreakdown
+Patient cost breakdown: copay, coinsurance, deductible applied, OOP remaining.
+check_coverage_gap
+patient_id: str, payer_id: str
+GapStatus
+Medicare Part D coverage gap detection. Returns gap_active flag and estimated OOP in gap.
+get_alternatives
+ndc: str, payer_id: str
+list[CoveredAlternative]
+Covered lower-tier alternatives for this drug under this payer's formulary.
+MCP Resources
+Resource URI
+Description
+eligibility://result/{eligibility_id}
+Stored eligibility result — TTL 24 hours, re-verify on expiry
+eligibility://formulary/{payer_id}
+Full formulary for a payer — bulk loaded from PBM, refreshed weekly
+MongoDB Collection Schema (Beanie)
+class EligibilityResult(Document):
+    patient_id:    Indexed(str); payer_id: Indexed(str); ndc: str
+    is_covered:    bool; formulary_tier: int | None = None   # 1–5
+    requires_pa:   bool = False
+    requires_step_therapy: bool = False; step_therapy_drugs: list[str] = []
+    qty_limit:     float | None = None; qty_limit_period_days: int | None = None
+    copay_amount:  float | None = None
+    coinsurance_pct: float | None = None
+    deductible_remaining: float | None = None
+    pbm_reference: str | None = None    # PBM transaction reference number
+    raw_response:  dict = {}
+    checked_at:    datetime = Field(default_factory=datetime.utcnow)
+    expires_at:    datetime   # TTL — 24 hours
+
+    class Settings:
+        name = "eligibility_checks"
+        indexes = [[("patient_id",1),("payer_id",1),("ndc",1),("checked_at",-1)]]
+Business Rules
+If requires_pa=True, the LangGraph orchestrator sets ErxState.requires_pa=True — after Eligibility node, graph routes to Prior Auth node.
+Results are cached for 24 hours via TTL index. A second eligibility check within 24 hours returns the cached result without calling the PBM.
+Step therapy requirements: Eligibility returns step_therapy_drugs list. Prescriber must document step therapy failure before PA is submitted.
+Coverage gap detection for Medicare Part D patients: gap_active=True adds a patient notification task to the task_queue.
+If PBM times out (>5s): tenacity retries twice with 1s backoff. If still failing: order proceeds with ELIGIBILITY_PENDING status and async retry via task_queue.
+External Integrations
+System
+Purpose
+Express Scripts PBM
+NCPDP D.0 real-time eligibility transactions — primary PBM integration
+CVS Caremark PBM
+Secondary PBM — same NCPDP D.0 protocol, different endpoint
+OptumRx PBM
+Tertiary PBM
+Surescripts Eligibility
+Eligibility routing hub — single connection to multiple PBMs
+Test Scenarios
+Scenario
+Expected Outcome
+Covered drug — Tier 2
+Returns is_covered=True, tier=2, copay=20.00, requires_pa=False
+Excluded drug
+Returns is_covered=False; get_alternatives called automatically
+Tier 4 biologic — PA required
+Returns requires_pa=True; graph routes to Prior Auth node
+PBM timeout — fallback
+Order status ELIGIBILITY_PENDING; task_queue retry job created
+Cache hit within 24h
+Returns cached result; no PBM API call made
+
+SECTION 11 — PRIOR AUTHORIZATION DOMAIN
+Prior Authorization  PA determination · Submission · Approval · P2P
+MCP Server
+:8109
+The Prior Authorization domain manages the end-to-end PA workflow when a drug requires payer approval before dispensing. It evaluates auto-approval rules, submits PA requests to payers, tracks PA status, manages peer-to-peer (P2P) review scheduling when a PA is denied, and handles the appeal process. PA workflows are long-running — from minutes for auto-approvals to days for full clinical review — making MongoDB task_queue and Change Streams essential for async status tracking.
+MCP Tools
+Tool
+Parameters
+Returns
+Description
+determine_pa_required
+ndc: str, eligibility_id: str, prescriber_npi: str
+PADetermination
+Evaluate PA criteria: formulary rules, preferred drug lists, step therapy. Returns required=True/False with reason.
+evaluate_auto_approval
+order_id: str
+AutoApprovalResult
+Check if order meets auto-approval criteria (preferred prescriber, standard indication, quantity within limits).
+submit_pa
+order_id: str, clinical_info: dict
+PARequest
+Submit PA request to payer. Creates PA record, enqueues async status polling task.
+get_pa_status
+pa_id: str
+PAStatus
+Current PA status: SUBMITTED|PENDING_INFO|APPROVED|DENIED|APPEALING|WITHDRAWN.
+submit_appeal
+pa_id: str, appeal_notes: str
+AppealResult
+Submit first-level appeal after PA denial. Attaches clinical documentation.
+schedule_p2p
+pa_id: str, prescriber_npi: str, preferred_times: list
+P2PAppointment
+Schedule peer-to-peer review call with payer medical director after appeal denial.
+MCP Resources
+Resource URI
+Description
+pa://criteria/{payer_id}/{drug_class}
+PA criteria rules for this payer+drug class — step therapy, quantity, diagnosis codes
+pa://status/{pa_id}
+Current PA status — polled by task_queue worker every 4h
+pa://auto_approval_rules/{payer_id}
+Auto-approval criteria for this payer — preferred drugs, prescriber tier
+MongoDB Collection Schema (Beanie)
+class PAStatusEvent(BaseModel):
+    status: str; timestamp: datetime; source: str; notes: str = ""
+
+class PriorAuth(Document):
+    order_id:      Indexed(str, unique=True)
+    payer_id:      Indexed(str)
+    prescriber_npi: str; drug_ndc: str; diagnosis_codes: list[str] = []
+    status:        Indexed(str) = "submitted"
+    is_auto_approved: bool = False
+    payer_pa_reference: str | None = None
+    status_history: list[PAStatusEvent] = []
+    clinical_info: dict = {}    # Step therapy documentation, clinical notes
+    appeal_notes:  str | None = None
+    p2p_appointment: dict | None = None
+    approved_qty:  float | None = None
+    approved_days_supply: int | None = None
+    effective_date: date | None = None
+    expiry_date:    date | None = None
+    submitted_at:  Indexed(datetime) = Field(default_factory=datetime.utcnow)
+    updated_at:    datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "prior_auths"
+        indexes = [[("payer_id",1),("status",1),("submitted_at",-1)],
+                   [("drug_ndc",1),("status",1)]]
+Business Rules
+Auto-approval is checked before submission. If criteria met (preferred prescriber tier, standard indication, qty within limits), PA is marked is_auto_approved=True and skips payer submission.
+PA status is polled every 4 hours via MongoDB task_queue worker. Change Stream notifies HTMX UI on every status change — no page refresh required.
+DENIED status triggers automatic notification to prescriber. System suggests: (1) therapeutic alternative, (2) submit appeal, (3) schedule P2P.
+P2P scheduling is available only after first-level appeal denial. The P2P appointment dict stores payer contact, time slot, and call-in details.
+PA approvals include approved_qty and approved_days_supply — the pharmacy agent validates the dispense quantity against these limits.
+Pending PAs older than 72 hours with no payer response trigger an escalation alert in the HTMX dashboard.
+External Integrations
+System
+Purpose
+CoverMyMeds / Surescripts PA
+PA submission routing hub — connects to 200+ payers
+Payer Portals (direct)
+Direct portal integration for high-volume payers (Phase 4+)
+eviCore / AIM
+Specialty PA clinical review platforms for oncology, radiology, behavioral health
+Test Scenarios
+Scenario
+Expected Outcome
+Auto-approval criteria met
+PA marked auto-approved; no payer submission; order proceeds to Pharmacy
+PA submitted — APPROVED
+Status transitions to APPROVED; order routed to Pharmacy
+PA DENIED — appeal path
+Prescriber notified; appeal option surfaced in UI
+P2P scheduling after denial
+P2P appointment created with payer contact details
+72-hour escalation alert
+Pending PA > 72h creates escalation task in task_queue
+Wireframe — Prior Authorization Screen
+┌─ PRIOR AUTH TRACKER (Kanban) ───────────────────────────────────────────────┐
+│  [SUBMITTED]          [PENDING]          [APPROVED]       [DENIED]          │
+│  ┌───────────────┐   ┌───────────────┐   ┌────────────┐   ┌─────────────┐  │
+│  │ Humira 40mg   │   │ Enbrel 50mg   │   │Keytruda    │   │ Ozempic 1mg │  │
+│  │ Aisha T.      │   │ Robert C.     │   │ Maria L.   │   │ James K.    │  │
+│  │ Aetna         │   │ UHC · 24h ⏱  │   │ BCBS       │   │[Appeal] [P2P│  │
+│  │ Submitted 2h  │   │ Info needed   │   │ Approved ✓ │   │ Denied 2d   │  │
+│  └───────────────┘   └───────────────┘   └────────────┘   └─────────────┘  │
+│                                                                              │
+│  PA Detail (click any card):                                                 │
+│  ┌───────────────────────────────────────────────────────────────────────┐  │
+│  │ PA#29481  ·  Humira 40mg  ·  Aetna  ·  SUBMITTED                     │  │
+│  │ Criteria: Biologic — Tier 5 PA required per Aetna formulary           │  │
+│  │ Step therapy documented: MTX x 6 months (failed)                      │  │
+│  │ Auto-approval: NOT eligible  ·  Expected decision: 72 hours           │  │
+│  └───────────────────────────────────────────────────────────────────────┘  │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+SECTION 12 — MONGODB COLLECTION REFERENCE
+Collection
+Purpose & TTL Strategy
+patients
+Patient demographics · PHI-encrypted fields · Allergy list · Insurance IDs · TTL: never (soft delete)
+providers
+NPI registry cache · Org and individual profiles · Affiliation graph · TTL: cached_until field
+prescribers
+DEA registrations · State licenses · EPCS status · TTL: cached_until field
+orders
+Prescription order lifecycle · Status history · Agent trace · TTL: archive after 1 year
+drugs
+NDC/RxNorm reference data · DEA schedule · Form/strength · TTL: 7 days
+drug_interactions
+Pre-computed interaction pairs · Severity · Source · TTL: 30 days
+parsed_sigs
+Structured sig output per order · Label text · Validation result
+pharmacies
+NCPDP directory · Geospatial index · Specialty accreditations · TTL: verified monthly
+eligibility_checks
+PBM eligibility results · Formulary tier · PA flag · TTL: 24 hours
+prior_auths
+PA lifecycle · Status history · P2P details · Clinical info
+task_queue
+MongoDB work queue (replaces Celery+Redis) · TTL: 7 days
+sessions
+User sessions · JWT payload · TTL: 15 minutes (refresh tokens: 7 days)
+rate_limits
+Sliding window counters per user/IP/endpoint · TTL: window expiry
+audit_log
+HIPAA audit trail · Append-only · Capped collection · PHI access records
+app_logs
+structlog JSON lines · Level/service/timestamp indexed · TTL: 30 days
+langgraph_checkpoints
+LangGraph workflow state snapshots · One doc per workflow step · TTL: 90 days
+
+SECTION 13 — PHASED BUILD PLAN
+Phase 1 — Foundation  (Weeks 1–3)
+Monorepo scaffold: pyproject.toml, ruff, mypy, bandit, pre-commit hooks, GitHub Actions CI
+Docker/Podman Compose: MongoDB 7 + Nginx. Zero Redis.
+shared/db.py: Motor client, Beanie init, index creation (TTL, geospatial, compound)
+shared/logging.py: structlog config — JSON to app_logs collection + Rich console
+shared/task_queue.py: MongoDB work queue — enqueue, claim, complete, fail
+shared/security.py: Fernet PHI encryption, JWT RS256 creation/validation, password hashing
+API Gateway: FastAPI + Jinja2 setup, base.html template with Optum CSS tokens, Alpine.js sidebar
+Patient MCP Server (template for all domains): Beanie models, all 6 tools, audit log integration
+Unit tests: mongomock-motor for all Patient tools (target 85% coverage)
+CI gates: ruff, mypy strict, pytest --cov 85, bandit -ll, pip-audit
+Phase 2 — Domain Agents  (Weeks 4–8)
+Provider MCP Server: NPPES integration, OIG exclusion check, affiliation model, supervision logic
+Prescriber MCP Server: DEA validation, state license, EPCS, PDMP stub
+Drug MCP Server: RxNorm API integration, interaction check, formulary resource
+Sig MCP Server: NCPDP structured sig parser, safety validation rules, label text generation
+Orders MCP Server: full lifecycle, refill rules, LangGraph state machine integration
+Dashboard UI: stat cards, orders table (HTMX polling), agent activity (SSE from Change Streams)
+Integration tests per domain: end-to-end tool chain with real MongoDB (not mock)
+Phase 3 — Payer Integrations  (Weeks 9–13)
+Eligibility MCP Server: PBM mock first, Surescripts stub, TTL cache, timeout fallback
+Prior Auth MCP Server: PA criteria rules engine, auto-approval logic, status poll task
+Pharmacy MCP Server: NCPDP directory load (bulk import), geospatial routing, specialty filter
+Task queue workers: eligibility retry, PA status poll, dispense status poll, 72h escalation alert
+Prior Auth UI: Kanban board (Alpine.js drag-drop), PA detail panel, appeal/P2P actions
+Eligibility UI: real-time check panel, formulary tier display, coverage gap alert
+Phase 4 — LangGraph Orchestrator  (Weeks 14–17)
+Install: langgraph, langgraph-checkpoint-mongodb, langchain-anthropic
+Implement all 9 LangGraph nodes — each calls its corresponding MCP server tools
+Wire StateGraph: parallel fan-out, conditional routing, supervisor interrupt
+MongoDB checkpoint store: langgraph_checkpoints collection, resume-on-restart test
+LangGraph SSE stream → FastAPI /stream/agents → HTMX agent monitor live updates
+Human-in-the-loop: supervisor_review interrupt → HTMX action card → graph resume API
+End-to-end integration tests: full eRx workflow across all 9 agents
+Phase 5 — Hardening  (Weeks 18–21)
+Security: OWASP ZAP DAST on staging, zero high/critical policy, bandit in CI
+Performance: MongoDB explain() audit on all query patterns, add missing indexes
+Load testing: Locust — 500 concurrent eRx events, measure p95 latency per domain
+Chaos: kill individual MCP server containers, verify orchestrator error handling and graph resume
+HIPAA: PHI encryption verification, audit_log coverage audit, access control review
+Log viewer UI: filter by level/service/time, full-text search on log message
+Documentation: OpenAPI specs per MCP server, LangGraph graph visualization export, ADRs

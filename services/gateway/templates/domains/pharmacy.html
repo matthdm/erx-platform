@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Pharmacy — eRx Platform{% endblock %}
+{% block page_title %}Pharmacy Network{% endblock %}
+{% block page_sub %}{{ pharmacies | length }} pharmacies{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph"><span class="ph-title">Pharmacies</span></div>
+  <table class="tbl">
+    <thead>
+      <tr><th>Name</th><th>NCPDP ID</th><th>NPI</th><th>State</th><th>24Hr</th></tr>
+    </thead>
+    <tbody>
+      {% for p in pharmacies %}
+      <tr>
+        <td style="font-weight:600">{{ p.name or '—' }}</td>
+        <td class="mono">{{ p.ncpdp_id or '—' }}</td>
+        <td class="mono">{{ p.npi or '—' }}</td>
+        <td>{{ p.state or '—' }}</td>
+        <td>{% if p.open_24h %}<span class="badge b-success">Yes</span>{% else %}<span style="color:var(--t3)">No</span>{% endif %}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--t3)">No pharmacies found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

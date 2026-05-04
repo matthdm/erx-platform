@@ -17,7 +17,18 @@
       "Bash(docker run *)",
       "Bash(docker exec *)",
       "Bash(grep -v \"^$\")",
-      "Bash(curl *)"
+      "Bash(curl *)",
+      "Bash(Get-Process \"Docker Desktop\" -ErrorAction SilentlyContinue)",
+      "Bash(Select-Object Name, Id, CPU)",
+      "Bash(make verify-seed *)",
+      "Bash(docker restart erx-orchestrator *)",
+      "Bash(docker restart erx-gateway *)",
+      "Bash(docker stop *)",
+      "Bash(docker rm *)",
+      "Bash(docker cp *)",
+      "Bash(podman ps *)",
+      "Bash(docker restart *)",
+      "Bash(python3 -m json.tool)"
     ]
   }
 }

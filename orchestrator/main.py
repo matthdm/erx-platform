@@ -219,6 +219,13 @@ async def watch_orders(app, db, mcp_clients: dict) -> None:
         stream_opts["resume_after"] = resume_token
         log.info("orchestrator.watcher.resuming", token=resume_token)
 
+    # Limit concurrent LLM-calling workflows to stay within token rate limits.
+    semaphore = asyncio.Semaphore(3)
+
+    async def run_with_semaphore(order_id, order_doc):
+        async with semaphore:
+            await run_workflow(app, db, mcp_clients, order_id, order_doc)
+
     async with db["orders"].watch(pipeline, **stream_opts) as stream:
         log.info("orchestrator.watcher.ready")
         async for change in stream:
@@ -228,7 +235,7 @@ async def watch_orders(app, db, mcp_clients: dict) -> None:
             log.info("orchestrator.order_received", order_id=order_id)
 
             asyncio.create_task(
-                run_workflow(app, db, mcp_clients, order_id, order_doc)
+                run_with_semaphore(order_id, order_doc)
             )
 
             await db["orchestrator_state"].update_one(

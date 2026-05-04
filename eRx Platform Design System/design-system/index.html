@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>eRx Platform — Design System Reference</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* ── Tokens (inline for standalone reference) ─────────────────────────── */
+:root {
+  --orange:#FF612B; --orange-dk:#E5511F; --orange-lt:rgba(255,97,43,.12);
+  --navy:#002677; --blue:#1974D2; --blue-lt:rgba(25,116,210,.12);
+  --teal:#007B8A; --teal-lt:rgba(0,123,138,.12);
+  --green:#00A86B; --green-lt:rgba(0,168,107,.12);
+  --red:#E53935; --red-lt:rgba(229,57,53,.12);
+  --amber:#F59E0B; --amber-lt:rgba(245,158,11,.12);
+  --purple:#7C3AED; --purple-lt:rgba(124,58,237,.12);
+  --bg-base:#0C0F1A; --bg-surface:#141826; --bg-card:#1A2035;
+  --bg-hover:#202840; --bg-active:#26304D;
+  --bg-border:rgba(255,255,255,.07); --bg-border2:rgba(255,255,255,.04);
+  --t1:#F1F3FA; --t2:#8B95B5; --t3:#505878; --t4:#2E3452;
+  --font:'Inter','Segoe UI',system-ui,sans-serif;
+  --mono:'JetBrains Mono','Cascadia Code','Courier New',monospace;
+  --r1:4px; --r2:8px; --r3:12px; --r4:16px;
+  --sh:0 1px 3px rgba(0,0,0,.5),0 4px 20px rgba(0,0,0,.3);
+  --tr:all .16s cubic-bezier(.4,0,.2,1);
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{background:var(--bg-base);color:var(--t1);font-family:var(--font);font-size:13px;line-height:1.5;min-height:100vh;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--t4);border-radius:10px;}
+::-webkit-scrollbar-thumb:hover{background:var(--t3);}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@keyframes slidein{from{transform:translateY(8px);opacity:0}to{transform:translateY(0);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.pulse{animation:pulse 2s ease-in-out infinite;}
+.spin{display:inline-block;animation:spin 1.2s linear infinite;}
+
+/* ── Reference doc layout ──────────────────────────────────────────────── */
+.ref-shell { display:flex; height:100vh; overflow:hidden; }
+
+/* Sidebar nav */
+.ref-nav {
+  width:200px; min-width:200px; background:var(--bg-surface);
+  border-right:1px solid var(--bg-border);
+  display:flex; flex-direction:column; overflow-y:auto; padding:16px 0;
+}
+.ref-nav-brand {
+  display:flex; align-items:center; gap:9px;
+  padding:0 14px 16px; border-bottom:1px solid var(--bg-border); margin-bottom:10px;
+}
+.ref-nav-icon {
+  width:28px; height:28px; border-radius:7px; background:var(--orange);
+  display:flex; align-items:center; justify-content:center;
+  font-weight:900; font-size:13px; color:#fff; flex-shrink:0;
+}
+.ref-nav-title { font-size:12px; font-weight:700; line-height:1.2; }
+.ref-nav-sub   { font-size:9px; color:var(--t3); }
+.ref-sec-label {
+  padding:8px 14px 4px; font-size:9px; font-weight:700;
+  letter-spacing:.08em; text-transform:uppercase; color:var(--t4);
+}
+.ref-nav a {
+  display:block; padding:5px 14px; font-size:11px; font-weight:500;
+  color:var(--t2); text-decoration:none; border-radius:var(--r1);
+  margin:1px 6px; transition:var(--tr);
+}
+.ref-nav a:hover  { background:var(--bg-hover); color:var(--t1); }
+.ref-nav a.active { background:var(--bg-active); color:var(--orange); }
+
+/* Main content */
+.ref-main { flex:1; overflow-y:auto; }
+.ref-content { max-width:1100px; padding:32px 36px; display:flex; flex-direction:column; gap:48px; }
+
+/* Section headers */
+.ref-section-title {
+  font-size:11px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.08em; color:var(--t3); margin-bottom:20px;
+  padding-bottom:8px; border-bottom:1px solid var(--bg-border);
+  display:flex; align-items:center; gap:8px;
+}
+.ref-section-title::before {
+  content:''; display:block; width:3px; height:14px;
+  background:var(--orange); border-radius:2px;
+}
+
+/* Code snippets */
+.snippet {
+  background:#0d1117; border:1px solid var(--bg-border); border-radius:var(--r2);
+  padding:12px 14px; font-family:var(--mono); font-size:10px; color:#abd6fb;
+  line-height:1.7; overflow:auto; margin-top:8px;
+}
+.c-kw{color:#c792ea;} .c-fn{color:#82aaff;} .c-str{color:#c3e88d;}
+.c-cm{color:#546e7a;font-style:italic;} .c-num{color:#f78c6c;} .c-tag{color:#f07178;}
+.c-attr{color:#ffcb6b;}
+
+/* Preview label */
+.preview-label {
+  font-size:9px; font-weight:700; text-transform:uppercase;
+  letter-spacing:.06em; color:var(--t3); margin-bottom:8px;
+}
+.preview-box {
+  background:var(--bg-card); border:1px solid var(--bg-border);
+  border-radius:var(--r3); padding:16px 18px; margin-bottom:8px;
+}
+.preview-box.dark-bg { background:var(--bg-base); }
+
+/* Two-col layout for token+preview pairs */
+.token-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; align-items:start; }
+.token-row.wide { grid-template-columns:1fr; }
+
+/* Migration table */
+.mtbl { width:100%; border-collapse:collapse; }
+.mtbl th {
+  padding:7px 10px; text-align:left; font-size:9.5px; font-weight:700;
+  text-transform:uppercase; letter-spacing:.05em; color:var(--t3);
+  border-bottom:1px solid var(--bg-border); background:var(--bg-surface);
+}
+.mtbl td { padding:8px 10px; font-size:11px; color:var(--t2); border-bottom:1px solid var(--bg-border2); vertical-align:top; }
+.mtbl tr:last-child td { border-bottom:none; }
+.mtbl tr:hover td { background:var(--bg-hover); }
+.del { font-family:var(--mono); font-size:10px; color:var(--red); text-decoration:line-through; }
+.add { font-family:var(--mono); font-size:10px; color:var(--green); }
+.note { font-size:10px; color:var(--t3); }
+
+/* Component demos */
+.btn{padding:6px 13px;border-radius:var(--r1);font-size:11px;font-weight:600;cursor:pointer;border:none;transition:var(--tr);font-family:var(--font);display:inline-flex;align-items:center;gap:5px;text-decoration:none;}
+.btn-primary{background:var(--orange);color:#fff;}.btn-primary:hover{background:var(--orange-dk);}
+.btn-ghost{background:var(--bg-hover);color:var(--t2);}.btn-ghost:hover{background:var(--bg-active);color:var(--t1);}
+.btn-outline{background:transparent;color:var(--blue);border:1px solid rgba(25,116,210,.4);}.btn-outline:hover{background:var(--blue-lt);}
+.btn-danger{background:var(--red-lt);color:var(--red);border:1px solid rgba(229,57,53,.3);}
+.btn-sm{padding:4px 9px;font-size:10px;}
+
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:9.5px;font-weight:700;white-space:nowrap;}
+.b-success{background:var(--green-lt);color:#2ecc71;border:1px solid rgba(0,168,107,.25);}
+.b-warning{background:var(--amber-lt);color:#fbbf24;border:1px solid rgba(245,158,11,.25);}
+.b-error{background:var(--red-lt);color:#f87171;border:1px solid rgba(229,57,53,.25);}
+.b-info{background:var(--blue-lt);color:#60a5fa;border:1px solid rgba(25,116,210,.25);}
+.b-neutral{background:rgba(255,255,255,.05);color:var(--t3);border:1px solid var(--bg-border);}
+.b-orange{background:var(--orange-lt);color:var(--orange);border:1px solid rgba(255,97,43,.25);}
+.b-teal{background:var(--teal-lt);color:var(--teal);border:1px solid rgba(0,123,138,.25);}
+.b-purple{background:var(--purple-lt);color:#a78bfa;border:1px solid rgba(124,58,237,.25);}
+
+.mcp{display:inline-block;padding:1px 6px;border-radius:3px;font-size:9px;font-weight:700;background:var(--teal-lt);color:var(--teal);border:1px solid rgba(0,123,138,.3);letter-spacing:.02em;font-family:var(--mono);}
+
+.dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;box-shadow:0 0 6px currentColor;}
+.dot-g{background:var(--green);color:var(--green);}
+.dot-o{background:var(--orange);color:var(--orange);}
+.dot-r{background:var(--red);color:var(--red);}
+.dot-b{background:var(--blue);color:var(--blue);}
+.live-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:10px;font-size:9px;font-weight:700;background:var(--green-lt);color:var(--green);border:1px solid rgba(0,168,107,.3);}
+
+.panel{background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r3);box-shadow:var(--sh);overflow:hidden;}
+.ph{padding:11px 15px;border-bottom:1px solid var(--bg-border);display:flex;align-items:center;gap:8px;}
+.ph-title{font-size:12px;font-weight:700;flex:1;}
+.ph-actions{display:flex;gap:6px;align-items:center;}
+
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{padding:8px 11px;text-align:left;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);border-bottom:1px solid var(--bg-border);background:var(--bg-surface);}
+.tbl td{padding:9px 11px;font-size:11px;color:var(--t2);border-bottom:1px solid var(--bg-border2);}
+.tbl tr{cursor:pointer;transition:var(--tr);}
+.tbl tr:last-child td{border-bottom:none;}
+.tbl tr:hover td{background:var(--bg-hover);color:var(--t1);}
+.mono{font-family:var(--mono);font-size:10px;color:var(--t3);}
+
+.fbar{display:flex;gap:8px;padding:10px 14px;border-bottom:1px solid var(--bg-border);align-items:center;flex-wrap:wrap;}
+.fsel{background:var(--bg-surface);border:1px solid var(--bg-border);color:var(--t2);padding:5px 9px;border-radius:var(--r1);font-size:11px;font-family:var(--font);cursor:pointer;outline:none;}
+.finp{background:var(--bg-surface);border:1px solid var(--bg-border);color:var(--t1);padding:5px 11px;border-radius:var(--r1);font-size:11px;font-family:var(--font);outline:none;flex:1;min-width:140px;}
+.finp::placeholder{color:var(--t3);}
+.finp:focus{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,97,43,.15);}
+
+.pipeline{display:flex;align-items:center;gap:0;flex-wrap:wrap;row-gap:4px;}
+.pipe{display:flex;align-items:center;gap:4px;padding:4px 9px;background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r1);font-size:9.5px;font-weight:600;color:var(--t3);}
+.pipe.done{background:var(--green-lt);border-color:rgba(0,168,107,.3);color:#2ecc71;}
+.pipe.active{background:var(--orange-lt);border-color:rgba(255,97,43,.4);color:var(--orange);}
+.pipe.paused{background:var(--amber-lt);border-color:rgba(245,158,11,.3);color:var(--amber);}
+.pipe-arr{color:var(--t4);padding:0 3px;font-size:10px;}
+
+.form-group{display:flex;flex-direction:column;gap:4px;}
+.form-label{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--t3);}
+.form-input{background:var(--bg-surface);border:1px solid var(--bg-border);color:var(--t1);padding:7px 10px;border-radius:var(--r1);font-size:11px;font-family:var(--font);outline:none;}
+.form-input:focus{border-color:var(--orange);box-shadow:0 0 0 2px rgba(255,97,43,.15);}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+
+.stat{background:var(--bg-card);border:1px solid var(--bg-border);border-radius:var(--r3);padding:14px 16px;box-shadow:var(--sh);position:relative;overflow:hidden;transition:var(--tr);}
+.stat::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;}
+.stat.c-o::before{background:var(--orange);}
+.stat.c-b::before{background:var(--blue);}
+.stat.c-g::before{background:var(--green);}
+.stat.c-r::before{background:var(--red);}
+.stat-lbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:6px;}
+.stat-val{font-size:28px;font-weight:800;line-height:1;margin-bottom:4px;}
+.stat-delta{font-size:10px;color:var(--t3);}
+.up{color:var(--green);} .down{color:var(--red);} .warn{color:var(--amber);}
+
+.ds{padding:12px 15px;}
+.ds+.ds{border-top:1px solid var(--bg-border);}
+.ds-key{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:3px;}
+.ds-val{font-size:11px;color:var(--t1);}
+.dg2{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;}
+
+.ag{background:var(--bg-surface);border:1px solid var(--bg-border);border-radius:var(--r2);padding:10px 12px;transition:var(--tr);}
+.ag:hover{border-color:rgba(255,255,255,.12);background:var(--bg-hover);}
+.ag-top{display:flex;align-items:center;gap:6px;margin-bottom:5px;}
+.ag-name{font-size:11px;font-weight:700;flex:1;}
+.ag-stats{display:flex;gap:12px;}
+.ag-stat{font-size:9px;color:var(--t3);}
+.ag-stat strong{color:var(--t2);font-weight:600;}
+.ag-tools{font-size:9px;color:var(--t3);line-height:1.4;}
+
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--bg-border);padding:0 15px;}
+.tab{padding:9px 13px;font-size:11px;font-weight:600;cursor:pointer;color:var(--t3);border-bottom:2px solid transparent;margin-bottom:-1px;transition:var(--tr);user-select:none;border-top:none;border-left:none;border-right:none;background:none;font-family:var(--font);}
+.tab:hover{color:var(--t2);}
+.tab.active{color:var(--orange);border-bottom-color:var(--orange);}
+
+.log-feed{padding:6px 8px;font-family:var(--mono);font-size:10px;}
+.log-row{display:flex;gap:8px;padding:3px 5px;border-radius:var(--r1);margin-bottom:1px;align-items:flex-start;}
+.log-row:hover{background:var(--bg-hover);}
+.log-time{color:var(--t3);flex-shrink:0;width:58px;}
+.log-lvl{flex-shrink:0;font-weight:700;width:44px;}
+.log-lvl.info{color:var(--blue);}
+.log-lvl.warn{color:var(--amber);}
+.log-lvl.error{color:var(--red);}
+.log-svc{color:var(--teal);flex-shrink:0;width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.log-msg{color:var(--t2);flex:1;}
+</style>
+</head>
+<body>
+<div class="ref-shell">
+
+<!-- ── Sidebar nav ──────────────────────────────────────────────────────── -->
+<nav class="ref-nav">
+  <div class="ref-nav-brand">
+    <div class="ref-nav-icon">⬡</div>
+    <div><div class="ref-nav-title">eRx</div><div class="ref-nav-sub">Design System</div></div>
+  </div>
+  <div class="ref-sec-label">Overview</div>
+  <a href="#migration" onclick="scrollTo('migration')">Migration Guide</a>
+  <a href="#shell" onclick="scrollTo('shell')">Shell &amp; Layout</a>
+  <div class="ref-sec-label">Tokens</div>
+  <a href="#colors" onclick="scrollTo('colors')">Colors</a>
+  <a href="#typography" onclick="scrollTo('typography')">Typography</a>
+  <a href="#spacing" onclick="scrollTo('spacing')">Spacing &amp; Radii</a>
+  <div class="ref-sec-label">Components</div>
+  <a href="#buttons" onclick="scrollTo('buttons')">Buttons</a>
+  <a href="#badges" onclick="scrollTo('badges')">Badges &amp; Tags</a>
+  <a href="#panels" onclick="scrollTo('panels')">Panels</a>
+  <a href="#stats" onclick="scrollTo('stats')">Stat Cards</a>
+  <a href="#tables" onclick="scrollTo('tables')">Tables &amp; Filters</a>
+  <a href="#forms" onclick="scrollTo('forms')">Forms</a>
+  <a href="#pipeline" onclick="scrollTo('pipeline')">Pipeline</a>
+  <a href="#agents" onclick="scrollTo('agents')">Agent Cards</a>
+  <a href="#logs" onclick="scrollTo('logs')">Log Feed</a>
+  <a href="#tabs" onclick="scrollTo('tabs')">Tabs</a>
+  <div class="ref-sec-label">Resources</div>
+  <a href="tokens.css" target="_blank">tokens.css ↗</a>
+  <a href="../erx_ui_mockup.html" target="_blank">Full Mockup ↗</a>
+</nav>
+
+<!-- ── Main ─────────────────────────────────────────────────────────────── -->
+<div class="ref-main" id="ref-main">
+<div class="ref-content">
+
+<!-- ══════════════════════ MIGRATION GUIDE ══════════════════════ -->
+<section id="migration">
+  <div class="ref-section-title">Migration Guide — Current → Design System</div>
+  <p style="font-size:11px;color:var(--t2);margin-bottom:16px;line-height:1.7;">
+    The existing <code style="font-family:var(--mono);font-size:10px;color:var(--teal)">tokens.css</code> uses a light-mode palette and generic components.
+    Replace it with <code style="font-family:var(--mono);font-size:10px;color:var(--teal)">design-system/tokens.css</code> and update each template
+    using the class mappings below.
+  </p>
+
+  <table class="mtbl">
+    <thead>
+      <tr><th>Element</th><th>Old (tokens.css)</th><th>New (mockup)</th><th>Notes</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Body background</td>
+        <td><span class="del">--color-bg: #F4F6F9</span></td>
+        <td><span class="add">--bg-base: #0C0F1A</span></td>
+        <td class="note">Dark-mode only. No light-mode variant.</td>
+      </tr>
+      <tr>
+        <td>Shell wrapper</td>
+        <td><span class="del">.layout</span></td>
+        <td><span class="add">.shell</span></td>
+        <td class="note"><code style="font-family:var(--mono);font-size:10px">display:flex; height:100vh; overflow:hidden</code></td>
+      </tr>
+      <tr>
+        <td>Sidebar</td>
+        <td><span class="del">.sidebar</span> (navy bg, fixed pos)</td>
+        <td><span class="add">.sb</span> (surface bg, flex child)</td>
+        <td class="note">232px, not fixed-position. Remove collapse behavior.</td>
+      </tr>
+      <tr>
+        <td>Sidebar brand</td>
+        <td><span class="del">.sidebar-header + .sidebar-logo</span></td>
+        <td><span class="add">.sb-brand &gt; .sb-icon + .sb-name + .sb-sub</span></td>
+        <td class="note">Icon shows ⬡ symbol, not "Rx" text. Sub: "MCP · LangGraph · MongoDB"</td>
+      </tr>
+      <tr>
+        <td>Nav links</td>
+        <td><span class="del">&lt;a class="nav-link"&gt; + emoji icons (📋✅❌)</span></td>
+        <td><span class="add">&lt;button class="nav"&gt; + Unicode symbols</span></td>
+        <td class="note">Use &lt;button&gt; not &lt;a&gt;. Icons: ◈ Orders, ◎ Agents, ≡ Logs, ◉ Patient, etc.</td>
+      </tr>
+      <tr>
+        <td>Nav section labels</td>
+        <td><span class="del">(none)</span></td>
+        <td><span class="add">.sb-section &gt; .sb-label</span></td>
+        <td class="note">ALL CAPS, 9px, letter-spacing .08em, color --t4. Groups: MAIN, DOMAINS, CLINICAL</td>
+      </tr>
+      <tr>
+        <td>Topbar</td>
+        <td><span class="del">.topbar</span> (white bg, sticky)</td>
+        <td><span class="add">.top</span> (surface bg, 52px, flex child)</td>
+        <td class="note">Not sticky — it's part of the flex shell. Add .top-title-wrap &gt; .top-title + .top-sub</td>
+      </tr>
+      <tr>
+        <td>Main content</td>
+        <td><span class="del">.main + .content</span></td>
+        <td><span class="add">.main &gt; .top + .content</span></td>
+        <td class="note">.content has overflow-y:auto + padding 18px 20px + gap 14px</td>
+      </tr>
+      <tr>
+        <td>Cards</td>
+        <td><span class="del">.card + .card-header + .card-body</span></td>
+        <td><span class="add">.panel + .ph + (content)</span></td>
+        <td class="note">No .card-body wrapper — content sits directly after .ph</td>
+      </tr>
+      <tr>
+        <td>Table</td>
+        <td><span class="del">&lt;table&gt; (bare)</span></td>
+        <td><span class="add">&lt;table class="tbl"&gt;</span></td>
+        <td class="note">thead bg is --bg-surface. th: 9.5px uppercase. td: 11px color --t2</td>
+      </tr>
+      <tr>
+        <td>Status badges</td>
+        <td><span class="del">.badge-approved / .badge-denied / .badge-pending / .badge-processing / .badge-human</span></td>
+        <td><span class="add">.badge.b-success / .b-error / .b-warning / .b-info / .b-orange</span></td>
+        <td class="note">Badge text is Title Case, not uppercase. No letter-spacing.</td>
+      </tr>
+      <tr>
+        <td>Form inputs</td>
+        <td><span class="del">.form-control</span></td>
+        <td><span class="add">.form-input</span></td>
+        <td class="note">bg: --bg-surface. focus: orange border + orange glow. Label: 10px uppercase.</td>
+      </tr>
+      <tr>
+        <td>Buttons</td>
+        <td><span class="del">.btn-navy / .btn-success</span></td>
+        <td><span class="add">.btn-ghost / .btn-outline</span></td>
+        <td class="note">No navy or solid-success buttons. Ghost = subtle dark. Outline = blue border.</td>
+      </tr>
+      <tr>
+        <td>Flash alerts</td>
+        <td><span class="del">.alert-success (light green bg)</span></td>
+        <td><span class="add">.alert-success (dark green-lt bg)</span></td>
+        <td class="note">All alert variants use the -lt color tokens, not #dcfce7 etc.</td>
+      </tr>
+      <tr>
+        <td>Agent card</td>
+        <td><span class="del">.agent-card + .agent-card-header + .agent-card-body</span></td>
+        <td><span class="add">.ag + .ag-top + .ag-stats + .ag-tools</span></td>
+        <td class="note">Compact grid layout (3 cols). Status dot + name + port tag in .ag-top</td>
+      </tr>
+      <tr>
+        <td>Audit trail</td>
+        <td><span class="del">.audit-item + .audit-domain + .audit-time + .audit-action</span></td>
+        <td><span class="add">.act-item + .act-ico + .act-title + .act-meta</span></td>
+        <td class="note">Activity feed with circular icon. Uses colored bg from semantic color -lt tokens.</td>
+      </tr>
+      <tr>
+        <td>Review banner</td>
+        <td><span class="del">.review-required-banner (light orange)</span></td>
+        <td><span class="add">.pipe.paused (inline pipeline step)</span></td>
+        <td class="note">Human-in-loop shown as ⏸ paused pipeline step in LangGraph workflow view.</td>
+      </tr>
+      <tr>
+        <td>Font stack</td>
+        <td><span class="del">-apple-system, BlinkMacSystemFont, Roboto</span></td>
+        <td><span class="add">Inter (Google Fonts) → system-ui</span></td>
+        <td class="note">Add Google Fonts import. Mono: JetBrains Mono.</td>
+      </tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ══════════════════════ SHELL ══════════════════════ -->
+<section id="shell">
+  <div class="ref-section-title">Shell &amp; Layout</div>
+  <div class="preview-label">Structure</div>
+  <div class="snippet"><span class="c-cm">&lt;!-- base.html structure --&gt;</span>
+<span class="c-tag">&lt;body&gt;</span>
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"shell"</span><span class="c-tag">&gt;</span>
+
+    <span class="c-cm">&lt;!-- Sidebar: 232px fixed-width flex child --&gt;</span>
+    <span class="c-tag">    &lt;nav</span> <span class="c-attr">class</span>=<span class="c-str">"sb"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-brand"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">        &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-icon"</span><span class="c-tag">&gt;</span>⬡<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">        &lt;div&gt;</span>
+<span class="c-tag">          &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-name"</span><span class="c-tag">&gt;</span>eRx Platform<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">          &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-sub"</span><span class="c-tag">&gt;</span>MCP · LangGraph · MongoDB<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">        &lt;/div&gt;</span>
+<span class="c-tag">      &lt;/div&gt;</span>
+
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-section"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">        &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-label"</span><span class="c-tag">&gt;</span>Main<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">        &lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"nav active"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">          &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"nav-ico"</span><span class="c-tag">&gt;</span>⬡<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">          &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"nav-lbl"</span><span class="c-tag">&gt;</span>Dashboard<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">          &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"nav-badge"</span><span class="c-tag">&gt;</span>12<span class="c-tag">&lt;/span&gt;</span>  <span class="c-cm">&lt;!-- optional --&gt;</span>
+<span class="c-tag">        &lt;/button&gt;</span>
+<span class="c-tag">      &lt;/div&gt;</span>
+
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"sb-footer"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">        &lt;!-- status indicators --&gt;</span>
+<span class="c-tag">      &lt;/div&gt;</span>
+<span class="c-tag">    &lt;/nav&gt;</span>
+
+    <span class="c-cm">&lt;!-- Main column --&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"main"</span><span class="c-tag">&gt;</span>
+
+      <span class="c-cm">&lt;!-- Topbar: 52px --&gt;</span>
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"top"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">        &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"top-title-wrap"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">          &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"top-title"</span><span class="c-tag">&gt;</span>{% block page_title %}<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">          &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"top-sub"</span><span class="c-tag">&gt;</span>{% block page_sub %}<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">        &lt;/div&gt;</span>
+<span class="c-tag">        &lt;!-- topbar actions --&gt;</span>
+<span class="c-tag">      &lt;/div&gt;</span>
+
+      <span class="c-cm">&lt;!-- Scrollable content --&gt;</span>
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"content"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">        {% block content %}</span>
+<span class="c-tag">      &lt;/div&gt;</span>
+<span class="c-tag">    &lt;/div&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+<span class="c-tag">&lt;/body&gt;</span></div>
+
+  <div style="margin-top:16px;font-size:11px;color:var(--t2);line-height:1.7">
+    <strong style="color:var(--t1)">Key differences from current base.html:</strong><br>
+    · <code style="font-family:var(--mono);font-size:10px;color:var(--teal)">.layout → .shell</code> — uses <code style="font-family:var(--mono);font-size:10px">height:100vh; overflow:hidden</code> not <code style="font-family:var(--mono);font-size:10px">min-height:100vh</code><br>
+    · Sidebar is a <strong>flex child</strong> (not <code style="font-family:var(--mono);font-size:10px">position:fixed</code>); remove <code style="font-family:var(--mono);font-size:10px">margin-left</code> from .main<br>
+    · Topbar is inside <code style="font-family:var(--mono);font-size:10px">.main</code> flex column, not sticky — the shell handles overflow<br>
+    · Nav uses <code style="font-family:var(--mono);font-size:10px">&lt;button&gt;</code> elements, not <code style="font-family:var(--mono);font-size:10px">&lt;a&gt;</code> tags (HTMX hx-get on button is fine)<br>
+    · No Alpine collapse — sidebar is always 232px
+  </div>
+</section>
+
+<!-- ══════════════════════ COLORS ══════════════════════ -->
+<section id="colors">
+  <div class="ref-section-title">Colors</div>
+
+  <div class="preview-label">Brand &amp; Semantic</div>
+  <div class="preview-box" style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--orange);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--orange<br>#FF612B</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--blue);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--blue<br>#1974D2</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--teal);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--teal<br>#007B8A</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--green);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--green<br>#00A86B</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--red);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--red<br>#E53935</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--amber);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--amber<br>#F59E0B</div>
+    </div>
+    <div style="text-align:center">
+      <div style="width:56px;height:36px;background:var(--navy);border-radius:var(--r2);margin-bottom:4px"></div>
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--navy<br>#002677</div>
+    </div>
+  </div>
+
+  <div class="preview-label">Surface Ramp (dark-mode hierarchy)</div>
+  <div style="display:flex;gap:2px;margin-bottom:16px;border-radius:var(--r2);overflow:hidden;border:1px solid var(--bg-border)">
+    <div style="flex:1;padding:12px 8px;background:var(--bg-base);text-align:center">
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--bg-base<br>#0C0F1A<br><span style="color:var(--t4)">body</span></div>
+    </div>
+    <div style="flex:1;padding:12px 8px;background:var(--bg-surface);text-align:center;border-left:1px solid var(--bg-border)">
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--bg-surface<br>#141826<br><span style="color:var(--t4)">sidebar/topbar</span></div>
+    </div>
+    <div style="flex:1;padding:12px 8px;background:var(--bg-card);text-align:center;border-left:1px solid var(--bg-border)">
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--bg-card<br>#1A2035<br><span style="color:var(--t4)">panels</span></div>
+    </div>
+    <div style="flex:1;padding:12px 8px;background:var(--bg-hover);text-align:center;border-left:1px solid var(--bg-border)">
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--bg-hover<br>#202840<br><span style="color:var(--t4)">hover</span></div>
+    </div>
+    <div style="flex:1;padding:12px 8px;background:var(--bg-active);text-align:center;border-left:1px solid var(--bg-border)">
+      <div style="font-size:9px;color:var(--t3);font-family:var(--mono)">--bg-active<br>#26304D<br><span style="color:var(--t4)">selected</span></div>
+    </div>
+  </div>
+
+  <div class="preview-label">Text Ramp</div>
+  <div class="preview-box dark-bg" style="display:flex;gap:24px">
+    <div><div style="font-size:15px;font-weight:700;color:var(--t1)">--t1 Primary</div><div style="font-size:9px;font-family:var(--mono);color:var(--t3)">#F1F3FA</div></div>
+    <div><div style="font-size:15px;font-weight:700;color:var(--t2)">--t2 Secondary</div><div style="font-size:9px;font-family:var(--mono);color:var(--t3)">#8B95B5</div></div>
+    <div><div style="font-size:15px;font-weight:700;color:var(--t3)">--t3 Muted</div><div style="font-size:9px;font-family:var(--mono);color:var(--t3)">#505878</div></div>
+    <div><div style="font-size:15px;font-weight:700;color:var(--t4)">--t4 Ultra-muted</div><div style="font-size:9px;font-family:var(--mono);color:var(--t3)">#2E3452</div></div>
+  </div>
+</section>
+
+<!-- ══════════════════════ TYPOGRAPHY ══════════════════════ -->
+<section id="typography">
+  <div class="ref-section-title">Typography</div>
+  <div class="preview-box">
+    <div style="font-size:28px;font-weight:800;margin-bottom:4px">1,284 — Stat value (28px/800)</div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:4px">Dashboard — Page title (15px/700)</div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:4px">Prescription order submitted — Body bold (13px/600)</div>
+    <div style="font-size:13px;font-weight:400;color:var(--t2);margin-bottom:4px">Real-time eRx processing — Body regular (13px/400)</div>
+    <div style="font-size:12px;font-weight:700;margin-bottom:4px">Live Order Queue — Panel title (12px/700)</div>
+    <div style="font-size:11px;color:var(--t2);margin-bottom:4px">Aisha T. — Table cell (11px/400)</div>
+    <div style="font-size:10px;color:var(--t3);margin-bottom:4px">09:41:22 · mcp-prior-auth — Meta / timestamp (10px)</div>
+    <div style="font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t3);margin-bottom:4px">PROCESSED TODAY — Stat label (9.5px/700 UC)</div>
+    <div style="font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--t4);margin-bottom:12px">DOMAINS — Sidebar section label (9px/700 UC)</div>
+    <div style="font-family:var(--mono);font-size:10px;color:var(--t3)">RX-00483 · 00074-9374-02 · 1EG4-TE5-MK72 — Mono identifiers (10px)</div>
+  </div>
+  <div class="snippet"><span class="c-cm">/* Font import — add to &lt;head&gt; in base.html */</span>
+<span class="c-tag">&lt;link</span> <span class="c-attr">rel</span>=<span class="c-str">"preconnect"</span> <span class="c-attr">href</span>=<span class="c-str">"https://fonts.googleapis.com"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">&lt;link</span> <span class="c-attr">href</span>=<span class="c-str">"https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;600&amp;display=swap"</span> <span class="c-attr">rel</span>=<span class="c-str">"stylesheet"</span><span class="c-tag">&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ SPACING ══════════════════════ -->
+<section id="spacing">
+  <div class="ref-section-title">Spacing &amp; Radii</div>
+  <div class="preview-box" style="display:flex;gap:20px;align-items:flex-end">
+    <div style="text-align:center"><div style="width:24px;height:24px;background:var(--orange);border-radius:var(--r1)"></div><div style="font-size:9px;color:var(--t3);margin-top:4px;font-family:var(--mono)">--r1<br>4px<br>buttons</div></div>
+    <div style="text-align:center"><div style="width:40px;height:40px;background:var(--orange);border-radius:var(--r2)"></div><div style="font-size:9px;color:var(--t3);margin-top:4px;font-family:var(--mono)">--r2<br>8px<br>agent cards</div></div>
+    <div style="text-align:center"><div style="width:56px;height:56px;background:var(--orange);border-radius:var(--r3)"></div><div style="font-size:9px;color:var(--t3);margin-top:4px;font-family:var(--mono)">--r3<br>12px<br>panels</div></div>
+    <div style="margin-left:24px;font-size:11px;color:var(--t2);line-height:1.8">
+      <div><strong style="color:var(--t1)">Content padding:</strong> 18px 20px</div>
+      <div><strong style="color:var(--t1)">Section gap:</strong> 14px</div>
+      <div><strong style="color:var(--t1)">Panel inner padding:</strong> 11–15px</div>
+      <div><strong style="color:var(--t1)">Sidebar width:</strong> 232px</div>
+      <div><strong style="color:var(--t1)">Topbar height:</strong> 52px</div>
+      <div><strong style="color:var(--t1)">Badge radius:</strong> 10px (pill)</div>
+      <div><strong style="color:var(--t1)">Avatar:</strong> 50% circle</div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ BUTTONS ══════════════════════ -->
+<section id="buttons">
+  <div class="ref-section-title">Buttons</div>
+  <div class="token-row">
+    <div>
+      <div class="preview-label">All variants</div>
+      <div class="preview-box" style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+        <button class="btn btn-primary">+ New eRx</button>
+        <button class="btn btn-ghost">Export</button>
+        <button class="btn btn-outline">View All</button>
+        <button class="btn btn-danger">Cancel Order</button>
+        <button class="btn btn-primary btn-sm">Route</button>
+        <button class="btn btn-ghost btn-sm">View all</button>
+        <button class="btn btn-outline btn-sm">View PA</button>
+        <button class="btn btn-danger btn-sm">Reject</button>
+      </div>
+    </div>
+    <div>
+      <div class="snippet"><span class="c-tag">&lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"btn btn-primary"</span><span class="c-tag">&gt;</span>+ New eRx<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-tag">&lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"btn btn-ghost"</span><span class="c-tag">&gt;</span>Export<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-tag">&lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"btn btn-outline"</span><span class="c-tag">&gt;</span>View All<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-tag">&lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"btn btn-danger"</span><span class="c-tag">&gt;</span>Cancel Order<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-cm">/* Add btn-sm for compact size */</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ BADGES ══════════════════════ -->
+<section id="badges">
+  <div class="ref-section-title">Badges &amp; Tags</div>
+  <div class="token-row">
+    <div>
+      <div class="preview-label">Status badges</div>
+      <div class="preview-box" style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="badge b-success">Dispensed ✓</span>
+        <span class="badge b-success">Routing</span>
+        <span class="badge b-warning">PA Required</span>
+        <span class="badge b-warning">Tier 4 — PA</span>
+        <span class="badge b-error">Interaction ⚠</span>
+        <span class="badge b-error">Denied</span>
+        <span class="badge b-info">Verifying</span>
+        <span class="badge b-info">In Fill</span>
+        <span class="badge b-neutral">Non-controlled</span>
+        <span class="badge b-orange">PA Required</span>
+        <span class="badge b-teal">Specialty</span>
+      </div>
+      <div class="preview-label" style="margin-top:12px">MCP tags (monospace)</div>
+      <div class="preview-box" style="display:flex;flex-wrap:wrap;gap:6px">
+        <span class="mcp">eligibility</span>
+        <span class="mcp">prior-auth</span>
+        <span class="mcp">pharmacy</span>
+        <span class="mcp">drug</span>
+        <span class="mcp">patient</span>
+        <span class="mcp">mcp-prescriber</span>
+      </div>
+      <div class="preview-label" style="margin-top:12px">Status dots + Live badge</div>
+      <div class="preview-box" style="display:flex;gap:16px;align-items:center">
+        <div style="display:flex;align-items:center;gap:5px"><div class="dot dot-g pulse"></div><span style="font-size:10px;color:var(--t3)">Online</span></div>
+        <div style="display:flex;align-items:center;gap:5px"><div class="dot dot-o pulse"></div><span style="font-size:10px;color:var(--t3)">Degraded</span></div>
+        <div style="display:flex;align-items:center;gap:5px"><div class="dot dot-r"></div><span style="font-size:10px;color:var(--t3)">Error</span></div>
+        <div style="display:flex;align-items:center;gap:5px"><div class="dot dot-b"></div><span style="font-size:10px;color:var(--t3)">Info</span></div>
+        <span class="live-badge">● LIVE</span>
+        <span class="live-badge">● SSE</span>
+      </div>
+    </div>
+    <div>
+      <div class="snippet"><span class="c-cm">&lt;!-- Status badge --&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"badge b-success"</span><span class="c-tag">&gt;</span>Dispensed ✓<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"badge b-warning"</span><span class="c-tag">&gt;</span>PA Required<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"badge b-error"</span><span class="c-tag">&gt;</span>Interaction ⚠<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"badge b-info"</span><span class="c-tag">&gt;</span>Verifying<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"badge b-neutral"</span><span class="c-tag">&gt;</span>Non-controlled<span class="c-tag">&lt;/span&gt;</span>
+
+<span class="c-cm">&lt;!-- MCP tag (Jinja) --&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"mcp"</span><span class="c-tag">&gt;</span>{{ agent.domain }}<span class="c-tag">&lt;/span&gt;</span>
+
+<span class="c-cm">&lt;!-- Status dot --&gt;</span>
+<span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"dot dot-g pulse"</span><span class="c-tag">&gt;&lt;/div&gt;</span>
+
+<span class="c-cm">&lt;!-- Live badge --&gt;</span>
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"live-badge"</span><span class="c-tag">&gt;</span>● LIVE<span class="c-tag">&lt;/span&gt;</span></div>
+
+      <div class="snippet" style="margin-top:8px"><span class="c-cm">{# status_badge.html — updated #}</span>
+{% set map = {
+  "APPROVED":      "b-success",
+  "DENIED":        "b-error",
+  "PENDING":       "b-warning",
+  "PROCESSING":    "b-info",
+  "PENDING_HUMAN": "b-orange",
+  "ERROR":         "b-error",
+} %}
+<span class="c-tag">&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"badge {{ map.get(status,'b-neutral') }}"</span><span class="c-tag">&gt;</span>
+  {{ status_labels.get(status, status) }}
+<span class="c-tag">&lt;/span&gt;</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ PANELS ══════════════════════ -->
+<section id="panels">
+  <div class="ref-section-title">Panels</div>
+  <div class="token-row">
+    <div>
+      <div class="preview-label">Panel with header + filter bar + table</div>
+      <div class="panel">
+        <div class="ph">
+          <span style="font-size:13px">◈</span>
+          <span class="ph-title">Live Order Queue</span>
+          <span class="live-badge">● LIVE</span>
+          <div class="ph-actions">
+            <button class="btn btn-ghost btn-sm">View all</button>
+            <button class="btn btn-primary btn-sm">+ New eRx</button>
+          </div>
+        </div>
+        <div class="fbar">
+          <select class="fsel"><option>All Status</option></select>
+          <input class="finp" placeholder="Search patient, drug, order ID…">
+        </div>
+        <table class="tbl">
+          <thead><tr><th>Order ID</th><th>Patient</th><th>Drug</th><th>Stage</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td class="mono">RX-00481</td><td>Sarah M.</td><td>Lisinopril 10mg</td><td><span class="mcp">eligibility</span></td><td><span class="badge b-info">Verifying</span></td></tr>
+            <tr class="sel"><td class="mono">RX-00483</td><td>Aisha T.</td><td>Humira 40mg</td><td><span class="mcp">prior-auth</span></td><td><span class="badge b-warning">PA Required</span></td></tr>
+            <tr><td class="mono">RX-00484</td><td>Robert C.</td><td>Atorvastatin 20mg</td><td><span class="mcp">drug</span></td><td><span class="badge b-error">Interaction ⚠</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div>
+      <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"panel"</span><span class="c-tag">&gt;</span>
+  <span class="c-cm">&lt;!-- Header --&gt;</span>
+  <span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ph"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;span&gt;</span>◈<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"ph-title"</span><span class="c-tag">&gt;</span>Live Order Queue<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"live-badge"</span><span class="c-tag">&gt;</span>● LIVE<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ph-actions"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">      &lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"btn btn-primary btn-sm"</span><span class="c-tag">&gt;</span>+ New eRx<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-tag">    &lt;/div&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+  <span class="c-cm">&lt;!-- Filter bar (optional) --&gt;</span>
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"fbar"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;select</span> <span class="c-attr">class</span>=<span class="c-str">"fsel"</span><span class="c-tag">&gt;</span>...<span class="c-tag">&lt;/select&gt;</span>
+<span class="c-tag">    &lt;input</span> <span class="c-attr">class</span>=<span class="c-str">"finp"</span> <span class="c-attr">placeholder</span>=<span class="c-str">"Search…"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+  <span class="c-cm">&lt;!-- Table (optional) --&gt;</span>
+<span class="c-tag">  &lt;table</span> <span class="c-attr">class</span>=<span class="c-str">"tbl"</span><span class="c-tag">&gt;</span>...<span class="c-tag">&lt;/table&gt;</span>
+<span class="c-tag">&lt;/div&gt;</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ STAT CARDS ══════════════════════ -->
+<section id="stats">
+  <div class="ref-section-title">Stat Cards</div>
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:12px">
+    <div class="stat c-o"><div class="stat-lbl">Processed Today</div><div class="stat-val">1,284</div><div class="stat-delta"><span class="up">↑ 8.3%</span> vs yesterday</div></div>
+    <div class="stat c-b"><div class="stat-lbl">Active Orders</div><div class="stat-val">342</div><div class="stat-delta"><span class="up">12</span> in-flight now</div></div>
+    <div class="stat c-g"><div class="stat-lbl">Avg Process Time</div><div class="stat-val">1.4s</div><div class="stat-delta">p95 <span class="up">2.1s</span></div></div>
+    <div class="stat c-r"><div class="stat-lbl">PA Pending</div><div class="stat-val" style="color:var(--amber)">47</div><div class="stat-delta"><span class="down">↑ 5</span> since 9am</div></div>
+  </div>
+  <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"stats"</span><span class="c-tag">&gt;</span>  <span class="c-cm">&lt;!-- 4-col grid --&gt;</span>
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"stat c-o"</span><span class="c-tag">&gt;</span>  <span class="c-cm">&lt;!-- c-o=orange, c-b=blue, c-g=green, c-r=red --&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"stat-lbl"</span><span class="c-tag">&gt;</span>PROCESSED TODAY<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"stat-val"</span><span class="c-tag">&gt;</span>{{ stats.processed }}<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"stat-delta"</span><span class="c-tag">&gt;&lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"up"</span><span class="c-tag">&gt;</span>↑ 8.3%<span class="c-tag">&lt;/span&gt;</span> vs yesterday<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+<span class="c-tag">&lt;/div&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ TABLES ══════════════════════ -->
+<section id="tables">
+  <div class="ref-section-title">Tables &amp; Filter Bar</div>
+  <div class="snippet"><span class="c-cm">&lt;!-- orders/index.html pattern --&gt;</span>
+<span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"panel"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"fbar"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;select</span> <span class="c-attr">class</span>=<span class="c-str">"fsel"</span> <span class="c-attr">name</span>=<span class="c-str">"status"</span> <span class="c-attr">onchange</span>=<span class="c-str">"this.form.submit()"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">      &lt;option</span> <span class="c-attr">value</span>=<span class="c-str">""</span><span class="c-tag">&gt;</span>All statuses<span class="c-tag">&lt;/option&gt;</span>
+<span class="c-tag">      &lt;option</span> <span class="c-attr">value</span>=<span class="c-str">"PENDING"</span><span class="c-tag">&gt;</span>Pending<span class="c-tag">&lt;/option&gt;</span>
+<span class="c-tag">    &lt;/select&gt;</span>
+<span class="c-tag">    &lt;input</span> <span class="c-attr">class</span>=<span class="c-str">"finp"</span> <span class="c-attr">placeholder</span>=<span class="c-str">"Search patient, drug, order ID…"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+<span class="c-tag">  &lt;table</span> <span class="c-attr">class</span>=<span class="c-str">"tbl"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;thead&gt;&lt;tr&gt;</span>
+<span class="c-tag">      &lt;th&gt;</span>Order ID<span class="c-tag">&lt;/th&gt;&lt;th&gt;</span>Patient<span class="c-tag">&lt;/th&gt;&lt;th&gt;</span>Status<span class="c-tag">&lt;/th&gt;</span>
+<span class="c-tag">    &lt;/tr&gt;&lt;/thead&gt;</span>
+<span class="c-tag">    &lt;tbody&gt;</span>
+      {% for order in orders %}
+<span class="c-tag">      &lt;tr&gt;</span>
+<span class="c-tag">        &lt;td</span> <span class="c-attr">class</span>=<span class="c-str">"mono"</span><span class="c-tag">&gt;</span>{{ order.id }}<span class="c-tag">&lt;/td&gt;</span>
+<span class="c-tag">        &lt;td&gt;</span>{{ order.patient }}<span class="c-tag">&lt;/td&gt;</span>
+<span class="c-tag">        &lt;td&gt;</span>{% include "partials/status_badge.html" %}<span class="c-tag">&lt;/td&gt;</span>
+<span class="c-tag">      &lt;/tr&gt;</span>
+      {% endfor %}
+<span class="c-tag">    &lt;/tbody&gt;</span>
+<span class="c-tag">  &lt;/table&gt;</span>
+<span class="c-tag">&lt;/div&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ FORMS ══════════════════════ -->
+<section id="forms">
+  <div class="ref-section-title">Forms</div>
+  <div class="token-row">
+    <div>
+      <div class="preview-label">Form inputs</div>
+      <div class="preview-box" style="display:flex;flex-direction:column;gap:12px">
+        <div class="form-grid">
+          <div class="form-group">
+            <div class="form-label">Patient MBI</div>
+            <input class="form-input" value="1EG4-TE5-MK72">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Drug NDC</div>
+            <input class="form-input" placeholder="00000-0000-00">
+          </div>
+          <div class="form-group">
+            <div class="form-label">Drug Schedule</div>
+            <select class="form-input"><option>Schedule II</option><option>Non-controlled</option></select>
+          </div>
+          <div class="form-group">
+            <div class="form-label">Payer ID</div>
+            <input class="form-input" value="Aetna (B0001)">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div>
+      <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"form-grid"</span><span class="c-tag">&gt;</span>  <span class="c-cm">&lt;!-- 2-col --&gt;</span>
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"form-group"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"form-label"</span><span class="c-tag">&gt;</span>Patient MBI<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">    &lt;input</span> <span class="c-attr">class</span>=<span class="c-str">"form-input"</span>
+<span class="c-attr">           name</span>=<span class="c-str">"patient_mbi"</span>
+<span class="c-attr">           value</span>=<span class="c-str">"{{ order.patient_mbi }}"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+<span class="c-tag">&lt;/div&gt;</span>
+
+<span class="c-cm">/* Focus: orange border + glow ring */
+/* Label: 10px, 700, uppercase, --t3 */</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════ PIPELINE ══════════════════════ -->
+<section id="pipeline">
+  <div class="ref-section-title">Pipeline Steps (LangGraph workflow)</div>
+  <div class="preview-label">Order in progress</div>
+  <div class="preview-box">
+    <div class="pipeline">
+      <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+      <div class="pipe done">✓ Provider</div><div class="pipe-arr">→</div>
+      <div class="pipe done">✓ Drug</div><div class="pipe-arr">→</div>
+      <div class="pipe done">✓ Eligibility</div><div class="pipe-arr">→</div>
+      <div class="pipe active pulse">⟳ Prior Auth</div><div class="pipe-arr">→</div>
+      <div class="pipe">Pharmacy</div>
+    </div>
+    <div class="pipeline" style="margin-top:8px">
+      <div class="pipe done">✓ Patient</div><div class="pipe-arr">→</div>
+      <div class="pipe paused">⏸ Supervisor Sign-off</div>
+    </div>
+  </div>
+  <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"pipeline"</span><span class="c-tag">&gt;</span>
+  {% for step in order.workflow_steps %}
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"pipe {% if step.done %}done{% elif step.active %}active pulse{% elif step.paused %}paused{% endif %}"</span><span class="c-tag">&gt;</span>
+    {% if step.done %}✓ {% elif step.active %}⟳ {% elif step.paused %}⏸ {% endif %}
+    {{ step.name }}
+<span class="c-tag">  &lt;/div&gt;</span>
+  {% if not loop.last %}<span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"pipe-arr"</span><span class="c-tag">&gt;</span>→<span class="c-tag">&lt;/div&gt;</span>{% endif %}
+  {% endfor %}
+<span class="c-tag">&lt;/div&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ AGENT CARDS ══════════════════════ -->
+<section id="agents">
+  <div class="ref-section-title">Agent Cards (3-col grid)</div>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px">
+    <div class="ag">
+      <div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Eligibility</div><span class="mcp" style="font-size:9px">:8107</span></div>
+      <div class="ag-stats"><div class="ag-stat">p95 <strong>84ms</strong></div><div class="ag-stat">calls <strong>654</strong></div><div class="ag-stat">errors <strong>0</strong></div></div>
+      <div class="ag-tools" style="margin-top:4px">check_eligibility · formulary_status · copay · gap</div>
+    </div>
+    <div class="ag" style="border-color:rgba(245,158,11,.3)">
+      <div class="ag-top"><div class="dot dot-o pulse"></div><div class="ag-name">Prior Auth</div><span class="mcp" style="font-size:9px">:8109</span></div>
+      <div class="ag-stats"><div class="ag-stat">p95 <strong style="color:var(--amber)">1.8s</strong></div><div class="ag-stat">calls <strong>201</strong></div><div class="ag-stat">errors <strong style="color:var(--amber)">7</strong></div></div>
+      <div class="ag-tools" style="margin-top:4px">determine_pa · auto_approval · submit · get_status</div>
+    </div>
+    <div class="ag">
+      <div class="ag-top"><div class="dot dot-g"></div><div class="ag-name">Pharmacy</div><span class="mcp" style="font-size:9px">:8108</span></div>
+      <div class="ag-stats"><div class="ag-stat">p95 <strong>178ms</strong></div><div class="ag-stat">calls <strong>788</strong></div><div class="ag-stat">errors <strong>0</strong></div></div>
+      <div class="ag-tools" style="margin-top:4px">find_pharmacy · route · dispense_status · transfer</div>
+    </div>
+  </div>
+  <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"agent-grid"</span><span class="c-tag">&gt;</span>  <span class="c-cm">&lt;!-- 3-col grid, inside a panel --&gt;</span>
+  {% for agent in agents %}
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ag {% if agent.degraded %}warn-ag{% endif %}"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ag-top"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"dot dot-{{ 'o pulse' if agent.degraded else 'g' }}"</span><span class="c-tag">&gt;&lt;/div&gt;</span>
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ag-name"</span><span class="c-tag">&gt;</span>{{ agent.name }}<span class="c-tag">&lt;/div&gt;</span>
+<span class="c-tag">      &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"mcp ag-port"</span><span class="c-tag">&gt;</span>:{{ agent.port }}<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;/div&gt;</span>
+<span class="c-tag">    &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ag-stats"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">      &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"ag-stat"</span><span class="c-tag">&gt;</span>p95 <span class="c-tag">&lt;strong&gt;</span>{{ agent.p95 }}<span class="c-tag">&lt;/strong&gt;&lt;/div&gt;</span>
+<span class="c-tag">    &lt;/div&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+  {% endfor %}
+<span class="c-tag">&lt;/div&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ LOG FEED ══════════════════════ -->
+<section id="logs">
+  <div class="ref-section-title">Log Feed</div>
+  <div class="panel" style="margin-bottom:12px">
+    <div class="ph"><span class="ph-title">structlog Viewer</span><span class="badge b-neutral" style="font-family:var(--mono);font-size:9px">30-day TTL</span></div>
+    <div class="fbar">
+      <select class="fsel"><option>All Levels</option><option>INFO</option><option>WARN</option><option>ERROR</option></select>
+      <select class="fsel"><option>All Services</option><option>orchestrator</option><option>eligibility</option></select>
+      <input class="finp" placeholder="Search message, order_id…">
+    </div>
+    <div class="log-feed">
+      <div class="log-row"><span class="log-time">09:41:22</span><span class="log-lvl info">INFO</span><span class="log-svc">eligibility</span><span class="log-msg">check payer=aetna status=covered duration_ms=142 order_id=RX-00481</span></div>
+      <div class="log-row" style="background:rgba(229,57,53,.05)"><span class="log-time">09:41:20</span><span class="log-lvl error">ERROR</span><span class="log-svc">mcp-drug</span><span class="log-msg">interaction severity=MAJOR drug_a=warfarin drug_b=atorvastatin order_id=RX-00484</span></div>
+      <div class="log-row" style="background:rgba(245,158,11,.04)"><span class="log-time">09:41:18</span><span class="log-lvl warn">WARN</span><span class="log-svc">eligibility</span><span class="log-msg">pbm_slow payer=express_scripts duration_ms=1820 threshold=800 retry=1</span></div>
+      <div class="log-row"><span class="log-time">09:41:17</span><span class="log-lvl info">INFO</span><span class="log-svc">mcp-pharmacy</span><span class="log-msg">route_prescription order_id=RX-00482 pharmacy=CVS#4821 in_network=true ms=210</span></div>
+    </div>
+  </div>
+  <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"log-feed"</span><span class="c-tag">&gt;</span>
+  {% for entry in logs %}
+<span class="c-tag">  &lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"log-row {% if entry.level == 'ERROR' %}bg-error{% elif entry.level == 'WARN' %}bg-warn{% endif %}"</span>
+<span class="c-attr">       style</span>=<span class="c-str">"{% if entry.level=='ERROR' %}background:rgba(229,57,53,.05){% elif entry.level=='WARN' %}background:rgba(245,158,11,.04){% endif %}"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">    &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"log-time"</span><span class="c-tag">&gt;</span>{{ entry.ts }}<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"log-lvl {{ entry.level | lower }}"</span><span class="c-tag">&gt;</span>{{ entry.level }}<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"log-svc"</span><span class="c-tag">&gt;</span>{{ entry.service }}<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">    &lt;span</span> <span class="c-attr">class</span>=<span class="c-str">"log-msg"</span><span class="c-tag">&gt;</span>{{ entry.message }}<span class="c-tag">&lt;/span&gt;</span>
+<span class="c-tag">  &lt;/div&gt;</span>
+  {% endfor %}
+<span class="c-tag">&lt;/div&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ TABS ══════════════════════ -->
+<section id="tabs">
+  <div class="ref-section-title">Tabs</div>
+  <div class="preview-box" style="padding:0;overflow:hidden">
+    <div class="tabs">
+      <button class="tab active">Overview</button>
+      <button class="tab">Audit Log</button>
+      <button class="tab">Agent Trace</button>
+      <button class="tab">PA Status</button>
+    </div>
+    <div style="padding:14px;font-size:11px;color:var(--t2)">Tab content area</div>
+  </div>
+  <div class="snippet"><span class="c-tag">&lt;div</span> <span class="c-attr">class</span>=<span class="c-str">"tabs"</span><span class="c-tag">&gt;</span>
+<span class="c-tag">  &lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"tab active"</span> <span class="c-attr">onclick</span>=<span class="c-str">"switchTab(this,'overview')"</span><span class="c-tag">&gt;</span>Overview<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-tag">  &lt;button</span> <span class="c-attr">class</span>=<span class="c-str">"tab"</span> <span class="c-attr">onclick</span>=<span class="c-str">"switchTab(this,'audit')"</span><span class="c-tag">&gt;</span>Audit Log<span class="c-tag">&lt;/button&gt;</span>
+<span class="c-tag">&lt;/div&gt;</span></div>
+</section>
+
+<!-- ══════════════════════ ICON REFERENCE ══════════════════════ -->
+<section id="icons">
+  <div class="ref-section-title">Unicode Symbol System</div>
+  <div class="preview-box" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px">
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px;color:var(--orange)">⬡</span>Dashboard / Brand</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◈</span>Orders</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◎</span>Agent Monitor</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">≡</span>Log Viewer</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◉</span>Patient</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">⬟</span>Provider</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◆</span>Prescriber</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◇</span>Order Detail</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">⬢</span>Drug</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">≈</span>Sig Parser</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">⊕</span>Pharmacy</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◑</span>Eligibility</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">◧</span>Prior Auth</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px;color:var(--green)">✓</span>Success / Done</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px;color:var(--amber)">⚠</span>Warning / Alert</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px;color:var(--orange)">⟳</span>In Progress</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px;color:var(--amber)">⏸</span>Paused / HITL</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px">⚙</span>Settings</div>
+    <div style="font-size:11px;color:var(--t2)"><span style="font-size:18px;margin-right:8px;color:var(--green)">●</span>Live dot</div>
+  </div>
+  <p style="font-size:11px;color:var(--t3);margin-top:10px">No icon fonts or SVG sprites. No emoji in functional UI. These Unicode codepoints render inline at any font size.</p>
+</section>
+
+</div>
+</div>
+</div>
+
+<script>
+function scrollTo(id) {
+  const el = document.getElementById(id);
+  if (el) el.scrollIntoView({block:'start'});
+  document.querySelectorAll('.ref-nav a').forEach(a => a.classList.remove('active'));
+  event.target.classList.add('active');
+}
+
+// Highlight active nav item on scroll
+const sections = document.querySelectorAll('section[id]');
+const links = document.querySelectorAll('.ref-nav a[href^="#"]');
+const main = document.getElementById('ref-main');
+main.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => { if (s.offsetTop - 80 <= main.scrollTop) current = s.id; });
+  links.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+  });
+});
+</script>
+</body>
+</html>

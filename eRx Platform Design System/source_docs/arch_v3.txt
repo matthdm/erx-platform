@@ -1,0 +1,712 @@
+eRx Processing Platform
+MCP-Powered Multi-Agent Architecture — v3.0
+Zero-Redis architecture: MongoDB handles all data persistence, event bus (Change Streams), caching (TTL indexes), sessions, rate limiting, and task queuing (atomic work queue). LangGraph StateGraph drives orchestration with MongoDB-backed checkpointing. 9 domain MCP servers. HTML5/HTMX/Alpine.js UI. structlog to MongoDB.
+Python 3.12+
+FastMCP
+FastAPI
+MongoDB
+Motor/Beanie
+LangGraph
+HTMX 2.0
+Alpine.js
+Jinja2
+structlog
+Podman
+pytest
+Version
+3.0.0 — Zero-Redis Architecture
+Status
+Draft — Working Document
+Changes
+Redis ELIMINATED · Celery ELIMINATED · LangGraph added · Provider domain added (9 total)
+Confirmed
+9 domain MCP servers · MongoDB-only persistence · No Redis, no Celery
+Date
+April 30, 2026
+Domains
+Patient | Provider | Prescriber | Orders | Drug | Sig | Pharmacy | Eligibility | Prior Auth
+                                                                                                                                                                
+
+SECTION 1 — ARCHITECTURE CHANGES FROM V1
+Three targeted revisions to the original architecture. Everything else — the MCP server design, orchestrator pattern, agent responsibilities, security controls, and Podman infrastructure — remains unchanged.
+Component
+Change (v1 → v3)
+Data Layer
+PostgreSQL 16 + SQLAlchemy 2.x + Alembic → MongoDB 7 + Motor (async driver) + Beanie ODM. Per-domain collections replace per-domain schemas. Schema migrations replaced by Pydantic model evolution.
+Event Bus
+Redis Streams → MongoDB Change Streams. Motor watches the orders collection; async generator yields SSE events to FastAPI StreamingResponse. Zero extra infrastructure.
+Task Queue
+Celery + Redis broker → MongoDB work queue. Atomic find_one_and_update claims tasks. TTL index auto-purges after 7 days. Replaces Celery entirely — no broker, no worker process pool.
+Cache / Sessions
+Redis SET+EXPIRE → MongoDB TTL indexes. eligibility_checks: 24h TTL. sessions: 15min TTL. NPI cache: 24h TTL. drug lookup: 7d TTL. Rate limiting: atomic $inc + TTL (sliding window, ~3ms per check).
+Orchestration
+Hand-rolled asyncio fan-out → LangGraph StateGraph. Declarative graph, native parallelism (START → patient + drug + sig simultaneously), MongoDB checkpointing via langgraph-checkpoint-mongodb, human-in-the-loop interrupt for supervisor review.
+UI Layer
+Next.js 15 + TypeScript + React + Tailwind build pipeline → HTML5 templates (Jinja2) served directly by FastAPI, HTMX for dynamic interactions, Alpine.js for component state. Zero Node.js toolchain.
+Observability
+OpenTelemetry + Prometheus + Grafana + Jaeger → structlog writing JSON to MongoDB app_logs (30-day TTL). Built-in /logs viewer via FastAPI + HTMX. MongoDB aggregations for lightweight metrics.
+MCP Servers
+CONFIRMED: 9 separate domain MCP servers (added Provider domain). Each agent owns its context, tools, and data — full isolation, independent scaling, independent testing.
+
+SECTION 2 — MONGODB FOR ERX DATA PERSISTENCE
+2.1 — Why MongoDB Fits This Domain
+eRx data is inherently document-shaped. A prescription is not a flat row — it is a nested document containing patient demographics, prescriber details, drug information, sig instructions, formulary status, and prior auth history. MongoDB stores this natively. No joins, no ORMs fighting impedance mismatch, no migrations when a new payer adds a non-standard eligibility field.
+Advantage
+eRx Context
+Schema Flexibility
+NCPDP SCRIPT and FHIR evolve. Drug databases add fields. Payer responses vary. MongoDB's document model absorbs this without schema migrations or ALTER TABLE statements.
+Nested Documents
+A prescription document naturally embeds its sig, drug info, and eligibility result. One document read = full eRx context. No joins across 4 normalized tables.
+Audit History
+Append to an array within the document to store the full history of state transitions. Patient.prescriptions is a natural sub-document array.
+Change Streams
+MongoDB Change Streams emit real-time events when documents are written/updated. Perfect replacement for a message queue between domain services and the HTMX log viewer.
+Time-series
+Native time-series collections for metrics and log aggregations. Replaces Prometheus for lightweight local metric storage.
+Aggregation Pipeline
+MongoDB's aggregation pipeline handles PA approval rate by payer, average eligibility check time, and drug interaction frequency without a separate analytics database.
+2.2 — Collection Design
+One MongoDB database, eight domain collections. Each collection is owned exclusively by its corresponding domain MCP server and domain service — no cross-collection reads except by the Orchestrator which holds the workflow document.
+Collection
+Purpose & Design Notes
+patients
+Patient demographics, contact info, allergies, insurance IDs. Indexed on MBI, DOB, name. PHI fields encrypted via cryptography.fernet at the application layer before write.
+prescribers
+NPI, DEA, state licenses, prescribing authority by drug class. Cached NPI registry data with TTL field. Index on npi (unique).
+orders
+Full prescription order documents. Embeds: drug snapshot, sig, patient_id ref, prescriber_id ref. Status history array. Index on patient_id, status, created_at.
+drugs
+Drug reference data: NDC, RxNorm CUI, GPI, schedule, form, strength. Loaded from NLM RxNorm. Index on ndc (unique), rxcui.
+drug_interactions
+Precomputed interaction pairs from interaction database. Keyed on sorted NDC pair. Severity rating. Updated nightly from drug database source.
+eligibility_checks
+Point-in-time eligibility results per patient+drug+payer. Stores full PBM response. TTL index: expires after 24 hours (force re-check). Index on patient_id + payer_id.
+prior_auths
+PA request documents. Embeds: PA criteria, payer portal reference, status history, auto-approval flags, P2P details. Index on order_id, payer_id, status.
+pharmacies
+NCPDP pharmacy directory. Address, hours, specialty capabilities, NPI. Geospatial 2dsphere index for proximity queries.
+audit_log
+Immutable append-only log. Insert-only (no updates). Capped collection. Fields: timestamp, service, tool, caller, patient_id_hash, action, outcome. HIPAA audit trail.
+app_logs
+structlog JSON lines written by application. Index on timestamp, level, service. 30-day TTL index auto-purges old logs. Powers the built-in log viewer.
+metrics
+MongoDB time-series collection. Stores lightweight counters: erx_processed, agent_duration_ms, errors_by_domain. Replaces Prometheus for local dev.
+2.3 — Python Stack: Motor + Beanie
+Motor is the official async MongoDB driver for Python, built on top of PyMongo but fully async/await compatible with asyncio and FastAPI. Beanie is an async ODM (Object Document Mapper) built on top of Motor and Pydantic v2 — it gives you typed document models, query builder, and aggregation support without fighting the document model.
+# Example: Beanie document model for a prescription order
+from beanie import Document, Indexed, Link
+from pydantic import Field
+from datetime import datetime
+from enum import Enum
+
+class OrderStatus(str, Enum):
+    DRAFT     = "draft"
+    SUBMITTED = "submitted"
+    VERIFIED  = "verified"
+    DISPENSED = "dispensed"
+    CANCELLED = "cancelled"
+
+class StatusEvent(BaseModel):
+    status: OrderStatus
+    timestamp: datetime
+    agent: str        # which domain agent triggered this transition
+    notes: str = ""
+
+class PrescriptionOrder(Document):
+    patient_id:   Indexed(str)            # references patients collection
+    prescriber_id: Indexed(str)           # references prescribers collection
+    drug_ndc:     Indexed(str)
+    sig_text:     str
+    sig_parsed:   dict | None = None      # populated by Sig Agent
+    quantity:     float
+    days_supply:  int
+    refills:      int = 0
+    status:       Indexed(OrderStatus) = OrderStatus.DRAFT
+    status_history: list[StatusEvent] = Field(default_factory=list)
+    eligibility_id: str | None = None    # references eligibility_checks
+    pa_id:          str | None = None    # references prior_auths
+    pharmacy_ncpdp: str | None = None
+    created_at:   Indexed(datetime) = Field(default_factory=datetime.utcnow)
+    updated_at:   datetime = Field(default_factory=datetime.utcnow)
+
+    class Settings:
+        name = "orders"                   # MongoDB collection name
+        indexes = [
+            [("patient_id", 1), ("status", 1), ("created_at", -1)],
+        ]
+
+# Usage in a domain service
+async def get_patient_orders(patient_id: str) -> list[PrescriptionOrder]:
+    return await PrescriptionOrder.find(
+        PrescriptionOrder.patient_id == patient_id,
+        PrescriptionOrder.status != OrderStatus.CANCELLED
+    ).sort(-PrescriptionOrder.created_at).to_list()
+2.4 — Beanie + FastMCP Integration
+# orders_mcp_server.py — Beanie document as MCP tool response
+from fastmcp import FastMCP
+from motor.motor_asyncio import AsyncIOMotorClient
+from beanie import init_beanie
+from models import PrescriptionOrder, OrderStatus
+
+mcp = FastMCP("orders-agent")
+
+@mcp.on_startup
+async def startup():
+    client = AsyncIOMotorClient(settings.MONGODB_URL)
+    await init_beanie(database=client.erx_platform, document_models=[PrescriptionOrder])
+
+@mcp.tool()
+async def get_order(order_id: str) -> dict:
+    """Retrieve a full prescription order by ID."""
+    order = await PrescriptionOrder.get(order_id)
+    if not order:
+        raise ValueError(f"Order {order_id} not found")
+    return order.model_dump(mode="json")
+
+@mcp.tool()
+async def update_order_status(order_id: str, status: str, agent: str, notes: str = "") -> dict:
+    """Update the lifecycle status of a prescription order."""
+    order = await PrescriptionOrder.get(order_id)
+    order.status = OrderStatus(status)
+    order.status_history.append(StatusEvent(status=order.status, agent=agent, notes=notes,
+                                            timestamp=datetime.utcnow()))
+    order.updated_at = datetime.utcnow()
+    await order.save()
+    return {"ok": True, "status": order.status}
+2.5 — No Schema Migrations
+With MongoDB + Beanie, there is no Alembic, no ALTER TABLE, no migration files. When a domain model evolves, add the new field to the Pydantic model with a default value — existing documents simply return the default when the field is absent. For breaking changes (field renames, structural changes), write a one-time migration script using Motor directly. This is vastly simpler for a rapidly evolving eRx schema.
+
+SECTION 3 — HTML5 / HTMX UI STACK
+3.1 — The Stack: Why It Works
+HTMX is a 14kb JavaScript library that extends HTML with attributes for AJAX, WebSockets, and Server-Sent Events (SSE). Combined with Alpine.js (15kb) for local component state and Jinja2 templates served by FastAPI, you get a fully dynamic, real-time web application with zero build pipeline, zero Node.js, and zero framework complexity. This is not a compromise — it is a deliberate architectural choice that produces fast, accessible, maintainable UIs that look and feel completely modern.
+Technology
+Role & Capability
+HTMX 2.0
+HTML attribute-driven AJAX. <div hx-get="/api/orders" hx-trigger="every 3s"> — that is live data with no JavaScript. Native SSE support for real-time agent status updates from the orchestrator.
+Alpine.js 3
+15kb reactive micro-framework. x-data, x-show, x-bind for component state (sidebar open/closed, modal visibility, tab selection). Replaces React/Zustand for UI state.
+Jinja2
+FastAPI's built-in template engine. Template inheritance via {% extends 'base.html' %}. Partials for HTMX partial-page responses. Server-side rendering = fast first paint, no hydration.
+Tailwind CDN
+Tailwind Play CDN (development) or PostCSS build (production). Optum design tokens as CSS custom properties. No Node.js required in dev. Production build adds ~5min to CI, still no runtime Node.js.
+Modern CSS
+CSS Grid, Flexbox, CSS custom properties (variables), @container queries, CSS animations. 2026 browser CSS is extraordinarily capable. Glassmorphism, smooth transitions, dark mode — all via pure CSS.
+SSE via HTMX
+hx-ext="sse" connects directly to FastAPI's EventSourceResponse. Real-time eRx queue updates, agent activity, and log streaming — no WebSocket server complexity needed.
+3.2 — How Lightweight?
+Metric
+Reality
+Page weight (index)
+~45KB total: 14KB HTMX + 15KB Alpine.js + 12KB Tailwind (CDN cached) + 4KB app HTML. Compare: Next.js hello-world ships 250KB+ JavaScript before your code.
+Server infrastructure
+Zero — FastAPI already runs your MCP servers. Add Jinja2 templates and a /static folder. No Node.js, no npm, no build step, no separate frontend server.
+Time to first paint
+< 200ms on localhost. Server-side rendered HTML — no hydration, no JavaScript execution required to see content. Critical for clinical workflows.
+Dependencies added
+jinja2 (already a FastAPI dependency), python-multipart (for forms). That is literally it.
+Developer experience
+Edit an HTML template, hit save, refresh. No hot-reload server, no webpack compilation. Fastest possible iteration cycle.
+3.3 — How Professional Can It Look?
+Extremely professional. The constraint is creative skill, not the technology. Modern CSS gives you everything: fluid layouts, micro-animations, sophisticated color systems, responsive grids, and component-level encapsulation via CSS custom properties. The Optum design system translates perfectly — define your tokens once as CSS variables and apply them everywhere.
+/* Optum design tokens as CSS custom properties — _tokens.css */
+:root {
+  /* Brand */
+  --color-primary:     #FF612B;   /* Optum orange */
+  --color-navy:        #002677;   /* Deep blue — headings */
+  --color-interactive: #1974D2;   /* Buttons, links */
+  --color-teal:        #007B8A;   /* Accent */
+  --color-success:     #007000;
+  --color-error:       #C40000;
+  --color-warning:     #D97A00;
+
+  /* Surfaces */
+  --bg-base:           #0D0F14;   /* Dark base */
+  --bg-surface:        #161A24;   /* Card surface */
+  --bg-elevated:       #1E2333;   /* Elevated panel */
+  --bg-border:         #2A3050;   /* Subtle border */
+
+  /* Text */
+  --text-primary:      #F0F2F8;
+  --text-secondary:    #8892AA;
+  --text-muted:        #4A5168;
+
+  /* Type scale (Optum 10-class) */
+  --font-sans:         'Inter', 'Optum Sans', system-ui, sans-serif;
+  --text-xs:           0.75rem;
+  --text-sm:           0.875rem;
+  --text-base:         1rem;
+  --text-lg:           1.125rem;
+  --text-xl:           1.25rem;
+  --text-2xl:          1.5rem;
+  --text-3xl:          2rem;
+
+  /* Spacing */
+  --radius-sm:  4px;
+  --radius-md:  8px;
+  --radius-lg:  12px;
+  --radius-xl:  16px;
+
+  /* Shadows */
+  --shadow-card: 0 1px 3px rgba(0,0,0,0.4), 0 4px 12px rgba(0,0,0,0.2);
+  --shadow-focus: 0 0 0 3px rgba(255,97,43,0.35);
+}
+3.4 — FastAPI + HTMX Integration Pattern
+# main.py — FastAPI serving both API and HTMX UI
+from fastapi import FastAPI, Request
+from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import HTMLResponse, StreamingResponse
+import asyncio, json
+from datetime import datetime
+
+app = FastAPI()
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
+
+# Full page render
+@app.get("/", response_class=HTMLResponse)
+async def dashboard(request: Request):
+    return templates.TemplateResponse("dashboard.html", {"request": request})
+
+# HTMX partial — returns only the orders table HTML, not the full page
+@app.get("/partials/orders", response_class=HTMLResponse)
+async def orders_partial(request: Request, status: str = "all"):
+    orders = await OrderService.list_orders(status=status)
+    return templates.TemplateResponse("partials/orders_table.html",
+                                      {"request": request, "orders": orders})
+
+# Server-Sent Events for real-time agent activity
+@app.get("/stream/agent-activity")
+async def agent_activity_stream():
+    async def event_generator():
+        async with mongo_client.watch(pipeline=[]) as stream:
+            async for change in stream:
+                data = json.dumps({"event": change["operationType"],
+                                   "collection": change["ns"]["coll"],
+                                   "timestamp": datetime.utcnow().isoformat()})
+                yield f"data: {data}\n\n"
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
+3.5 — HTMX Template Pattern
+<!-- templates/base.html — Optum design system base -->
+<!DOCTYPE html>
+<html lang="en" x-data="{ sidebarOpen: true }">
+<head>
+  <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>eRx Platform</title>
+  <link rel="stylesheet" href="/static/tokens.css">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://unpkg.com/htmx.org@2.0.3" defer></script>
+  <script src="https://unpkg.com/alpinejs@3.14.0/dist/cdn.min.js" defer></script>
+</head>
+<body>
+  <div class="app-shell">
+    <nav class="sidebar" :class="{ 'collapsed': !sidebarOpen }">
+      <div class="sidebar-logo">
+        <span class="logo-icon">⬡</span>
+        <span class="logo-text" x-show="sidebarOpen">eRx Platform</span>
+      </div>
+      <ul class="nav-items">
+        <li><a href="/" class="nav-item {% if active == 'dashboard' %}active{% endif %}">
+          <span class="nav-icon">⬡</span>
+          <span x-show="sidebarOpen">Dashboard</span></a></li>
+        <li><a href="/orders" class="nav-item">Orders</a></li>
+        <li><a href="/agents" class="nav-item">Agent Monitor</a></li>
+        <li><a href="/logs" class="nav-item">Logs</a></li>
+      </ul>
+    </nav>
+    <main class="main-content">{% block content %}{% endblock %}</main>
+  </div>
+</body>
+</html>
+
+<!-- templates/partials/orders_table.html — HTMX partial response -->
+<div class="table-container">
+  <table class="data-table">
+    <thead><tr>
+      <th>Order ID</th><th>Patient</th><th>Drug</th><th>Status</th><th>Updated</th>
+    </tr></thead>
+    <tbody>
+    {% for order in orders %}
+    <tr class="table-row" hx-get="/orders/{{ order.id }}" hx-target="#detail-panel" hx-push-url="false">
+      <td class="mono">{{ order.id[:8] }}...</td>
+      <td>{{ order.patient_name }}</td>
+      <td>{{ order.drug_name }}</td>
+      <td><span class="status-badge status-{{ order.status }}">{{ order.status }}</span></td>
+      <td class="text-muted">{{ order.updated_at | timeago }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+3.6 — UI Screens in the HTMX Architecture
+Screen
+HTMX Implementation
+eRx Dashboard
+Server-rendered by FastAPI. HTMX polls /partials/queue every 3s for live order count. SSE stream shows new arrivals in real-time. Stat cards (today's count, PA pending, errors) via hx-get partials.
+Order Detail
+Click a row → hx-get /orders/{id} → replaces #detail-panel with rendered HTML partial. Full document view: patient, prescriber, drug, eligibility, PA status, agent reasoning trace from audit_log.
+Agent Activity
+SSE stream from /stream/agent-activity connected via hx-ext='sse'. Each domain agent heartbeats its status to MongoDB; Change Streams push events to SSE; HTMX re-renders agent status cards.
+Log Viewer
+HTMX polls /partials/logs every 5s. Filter controls (level, service, time range) submit via hx-get with query params. Zero JavaScript for filtering — pure HTMX form submission.
+Drug Interaction Alert
+POST to /api/drug/check-interactions returns an HTMX partial with severity-tagged alert cards. Alpine.js toggles detail expansion per alert. No page reload.
+Prior Auth Board
+Kanban-style board. Drag-drop via hx-post on drop zone. Alpine.js handles drag state. Server confirms new PA status via HTMX response swap.
+
+SECTION 4 — LOCAL LOGGING WITH STRUCTLOG
+Replacing the full OTel/Prometheus/Grafana/Jaeger stack with a pragmatic local logging strategy using structlog. Every service writes structured JSON log lines. A built-in log viewer in the HTMX UI streams and filters them. MongoDB stores logs for querying. This is entirely self-contained — no external infrastructure required.
+4.1 — structlog Configuration
+# shared/logging.py — shared structlog config used by all services
+import structlog, logging, sys
+from pathlib import Path
+
+LOG_DIR = Path("logs")
+LOG_DIR.mkdir(exist_ok=True)
+
+def configure_logging(service: str, level: str = "INFO"):
+    structlog.configure(
+        processors=[
+            structlog.contextvars.merge_contextvars,
+            structlog.stdlib.add_log_level,
+            structlog.stdlib.add_logger_name,
+            structlog.processors.TimeStamper(fmt="iso"),
+            structlog.processors.StackInfoRenderer(),
+            structlog.processors.dict_tracebacks,
+            # JSON to file, colored to stdout
+            structlog.processors.JSONRenderer(),
+        ],
+        wrapper_class=structlog.make_filtering_bound_logger(
+            getattr(logging, level.upper())
+        ),
+        context_class=dict,
+        logger_factory=structlog.PrintLoggerFactory(),
+    )
+
+# Bind service context once at startup
+log = structlog.get_logger().bind(service=service)
+
+# Usage in any domain service:
+# log.info("eligibility.check", patient_id=hashed_id, payer=payer_id, duration_ms=142, status="covered")
+# log.error("drug.interaction", severity="major", drug_a=ndc_a, drug_b=ndc_b)
+# log.warning("pa.submitted", order_id=str(order_id), payer=payer_id)
+4.2 — Log Storage in MongoDB
+# MongoDB log handler — writes structlog JSON lines to app_logs collection
+# app_logs uses a TTL index: automatically purge logs older than 30 days
+
+class MongoLogHandler:
+    def __init__(self, db):
+        self.collection = db["app_logs"]
+
+    async def write(self, log_dict: dict):
+        await self.collection.insert_one({
+            **log_dict,
+            # TTL field: MongoDB auto-deletes documents after 30 days
+            "expires_at": datetime.utcnow() + timedelta(days=30)
+        })
+
+# Create TTL index once (idempotent):
+# await db["app_logs"].create_index("expires_at", expireAfterSeconds=0)
+# await db["app_logs"].create_index([("timestamp", -1), ("level", 1), ("service", 1)])
+4.3 — Built-in Log Viewer (HTMX)
+# FastAPI endpoint — streams log entries as HTMX partial
+@app.get("/partials/logs", response_class=HTMLResponse)
+async def logs_partial(request: Request,
+                        level: str = "all",
+                        service: str = "all",
+                        limit: int = 100):
+    query = {}
+    if level != "all":   query["level"] = level
+    if service != "all": query["service"] = service
+    logs = await db["app_logs"].find(query).sort("timestamp", -1).limit(limit).to_list(limit)
+    return templates.TemplateResponse("partials/log_entries.html",
+                                      {"request": request, "logs": logs})
+
+<!-- templates/logs.html — real-time log viewer page -->
+<div class="log-viewer" x-data="{ level: 'all', service: 'all' }">
+  <div class="log-filters">
+    <select x-model="level" hx-get="/partials/logs" hx-target="#log-feed"
+            hx-include="[name='service']" name="level">
+      <option value="all">All Levels</option>
+      <option value="INFO">INFO</option>
+      <option value="WARNING">WARNING</option>
+      <option value="ERROR">ERROR</option>
+    </select>
+    <select x-model="service" hx-get="/partials/logs" hx-target="#log-feed"
+            hx-include="[name='level']" name="service">
+      <option value="all">All Services</option>
+      <option value="orchestrator">Orchestrator</option>
+      <option value="mcp-patient">Patient Agent</option>
+      <!-- ... all 8 domain agents -->
+    </select>
+  </div>
+  <div id="log-feed"
+       hx-get="/partials/logs" hx-trigger="every 5s" hx-swap="innerHTML">
+    <!-- auto-refreshes every 5 seconds -->
+  </div>
+</div>
+4.4 — Lightweight Metrics via MongoDB Aggregation
+Without Prometheus, use MongoDB's aggregation pipeline to answer operational questions directly from the data already being written to MongoDB collections.
+# FastAPI metrics endpoint — MongoDB aggregation replaces Prometheus
+@app.get("/api/metrics/summary")
+async def metrics_summary():
+    pipeline = [
+        {"$match": {"timestamp": {"$gte": datetime.utcnow() - timedelta(hours=24)}}},
+        {"$group": {
+            "_id": {"service": "$service", "level": "$level"},
+            "count": {"$sum": 1},
+            "avg_duration_ms": {"$avg": "$duration_ms"}
+        }}
+    ]
+    results = await db["app_logs"].aggregate(pipeline).to_list(None)
+
+    # Orders processed today
+    orders_today = await db["orders"].count_documents({
+        "created_at": {"$gte": datetime.utcnow().replace(hour=0, minute=0, second=0)}
+    })
+
+    # PA approval rate (last 7 days)
+    pa_pipeline = [
+        {"$match": {"created_at": {"$gte": datetime.utcnow() - timedelta(days=7)}}},
+        {"$group": {"_id": "$status", "count": {"$sum": 1}}}
+    ]
+    pa_stats = await db["prior_auths"].aggregate(pa_pipeline).to_list(None)
+
+    return {"log_stats": results, "orders_today": orders_today, "pa_stats": pa_stats}
+
+# HTMX polls this every 30s and re-renders the stats cards at the top of the dashboard
+
+SECTION 5 — FULL UPDATED TECH STACK
+5.1 — Backend Python Packages (Updated)
+Package (Python)
+Change & Notes
+mcp >= 1.2.0
+Official Anthropic MCP SDK. UNCHANGED.
+fastmcp >= 0.9.0
+FastMCP — decorator-based MCP server framework. UNCHANGED.
+fastapi >= 0.115.0
+REST API + HTMX template serving. Now also serves Jinja2 templates.
+uvicorn[standard] >= 0.32.0
+ASGI server. UNCHANGED.
+jinja2 >= 3.1.4
+Template engine. Ships with FastAPI — zero new dependency. Add python-multipart for form handling.
+pydantic >= 2.10.0
+Data validation. UNCHANGED. Beanie builds on Pydantic v2.
+pydantic-settings >= 2.6.0
+Config management. UNCHANGED.
+motor >= 3.6.0
+NEW: Official async MongoDB driver. AsyncIOMotorClient replaces asyncpg + SQLAlchemy.
+beanie >= 1.27.0
+NEW: Async ODM on top of Motor + Pydantic v2. Document models, query builder, aggregation support.
+langgraph >= 0.2.0
+NEW: LangGraph StateGraph orchestration. Declarative directed graph, parallel fan-out, human-in-the-loop interrupts.
+langgraph-checkpoint-mongodb >= 0.1.0
+NEW: MongoDB-backed LangGraph checkpointer. Persists every workflow step to langgraph_checkpoints collection. Enables resume-on-restart.
+anthropic >= 0.40.0
+Anthropic SDK for the Orchestrator. UNCHANGED.
+structlog >= 24.4.0
+Structured logging. Replaces the OTel SDK as the primary logging solution.
+rich >= 13.9.0
+NEW: Rich console output for development. Colored, formatted log rendering to terminal.
+httpx >= 0.27.0
+Async HTTP client. UNCHANGED.
+tenacity >= 9.0.0
+Retry + circuit breakers. UNCHANGED.
+cryptography >= 43.0.0
+PHI field-level encryption. UNCHANGED.
+python-jose[cryptography]
+JWT validation. UNCHANGED.
+passlib[bcrypt]
+Password hashing. UNCHANGED.
+pytest >= 8.3.0
+Test runner. UNCHANGED.
+pytest-asyncio >= 0.24.0
+Async test support. UNCHANGED.
+pytest-cov >= 6.0.0
+Coverage. UNCHANGED.
+mongomock-motor >= 0.0.21
+NEW: In-memory MongoDB mock for unit tests. Replaces pytest-postgresql.
+factory-boy >= 3.3.0
+Test fixtures. UNCHANGED.
+bandit >= 1.8.0
+SAST. UNCHANGED.
+ruff >= 0.8.0
+Linter + formatter. UNCHANGED.
+mypy >= 1.13.0
+Type checking. UNCHANGED.
+5.2 — Frontend (No Node.js Toolchain Required)
+Technology
+Details
+HTMX 2.0.3
+14KB. Loaded via CDN. Attribute-driven AJAX, SSE, form handling. Zero JavaScript authored.
+Alpine.js 3.14
+15KB. Loaded via CDN. Component state: sidebar, modals, tabs, dropdowns, drag-drop.
+Tailwind CSS (Play CDN)
+In development: single <script> tag. In production: run Tailwind CLI standalone binary — no Node.js needed.
+Inter font
+Google Fonts CDN. Closest open-source equivalent to Optum Sans. Loaded as a single CSS import.
+Jinja2 templates
+FastAPI template engine. Template inheritance, partials, filters. Rendered server-side.
+No build step (dev)
+Edit HTML, refresh browser. Total frontend toolchain: zero. Iteration velocity is unmatched.
+Optional prod build
+Tailwind CLI (single binary, no Node) + ruff-equivalent CSS minification via csso-cli if needed.
+
+SECTION 6 — UPDATED REPOSITORY STRUCTURE
+erx-platform/
+├── orchestrator/
+│   ├── main.py
+│   ├── orchestrator.py
+│   ├── agents/                  # MCP client wrappers per domain
+│   └── tests/
+│
+├── agents/                      # 8 domain MCP servers
+│   ├── patient/
+│   │   ├── server.py            # FastMCP tools/resources/prompts
+│   │   ├── service.py           # Business logic
+│   │   ├── models.py            # Beanie Document models
+│   │   └── tests/
+│   │       └── test_patient.py  # Uses mongomock-motor
+│   ├── drug/
+│   ├── prescriber/
+│   ├── orders/
+│   ├── sig/
+│   ├── pharmacy/
+│   ├── eligibility/
+│   └── prior_auth/
+│
+├── services/
+│   └── gateway/
+│       ├── main.py              # FastAPI: REST API + Jinja2 UI
+│       ├── auth.py
+│       ├── routers/
+│       │   ├── api.py           # /api/* JSON endpoints
+│       │   └── ui.py            # / UI routes (HTML responses)
+│       ├── templates/           # Jinja2 HTML templates
+│       │   ├── base.html        # Layout with sidebar, CSS vars
+│       │   ├── dashboard.html
+│       │   ├── orders.html
+│       │   ├── agents.html      # Agent activity monitor
+│       │   ├── logs.html        # Log viewer
+│       │   └── partials/        # HTMX partial responses
+│       │       ├── orders_table.html
+│       │       ├── agent_cards.html
+│       │       ├── log_entries.html
+│       │       └── stats_cards.html
+│       └── static/
+│           ├── tokens.css       # Optum CSS custom properties
+│           ├── app.css          # Layout, components, utilities
+│           └── icons/           # SVG icon set
+│
+├── shared/
+│   ├── models/                  # Cross-domain Pydantic models
+│   ├── db.py                    # MongoDB connection (Motor client)
+│   ├── logging.py               # structlog shared config
+│   └── security.py              # Encryption, JWT utilities
+│
+├── infra/
+│   ├── podman-compose.yml       # Removed: postgres, otel, prometheus, grafana, jaeger
+│   │                            # Added: mongodb
+│   ├── nginx/
+│   └── mongo/
+│       └── init.js              # Collection + index initialization
+│
+├── logs/                        # structlog output (gitignored)
+│   └── .gitkeep
+│
+├── pyproject.toml
+├── .env.example
+└── Makefile
+6.1 — Podman Compose — Simplified Service List
+Container
+Role
+erx-gateway
+FastAPI — API + HTMX UI server. Port 8000. Serves templates + /api/* + /stream/*.
+erx-orchestrator
+LangGraph Orchestrator. No public port. Watches MongoDB Change Streams for inbound eRx events. Runs StateGraph. Writes checkpoints to langgraph_checkpoints collection.
+mcp-patient
+Patient MCP Server. Port 8101.
+mcp-provider
+Provider MCP Server. Port 8102. NPI validation, supervision graph routing.
+mcp-prescriber
+Prescriber MCP Server. Port 8103. DEA / license / EPCS authority.
+mcp-orders
+Orders MCP Server. Port 8104.
+mcp-drug
+Drug MCP Server. Port 8105. RxNorm, interaction checks.
+mcp-sig
+Sig MCP Server. Port 8106. NCPDP Structured Sig parsing.
+mcp-pharmacy
+Pharmacy MCP Server. Port 8107. NCPDP directory, routing.
+mcp-eligibility
+Eligibility MCP Server. Port 8108. PBM checks, 24h TTL cache.
+mcp-prior-auth
+Prior Auth MCP Server. Port 8109. Work queue, payer portal.
+mongodb
+MongoDB 7. Single instance — all domain collections + work queue + sessions + change streams + checkpoints. Port 27017. Auth enabled.
+nginx
+Reverse proxy. TLS termination. Routes / → gateway.
+Removed: postgres, otel-collector, prometheus, grafana, jaeger, redis, celery-worker. Down from 17 containers to 13. No Redis. No Celery.
+
+SECTION 7 — UPDATED PHASED BUILD PLAN
+Phase 1 — Foundation (Weeks 1-3)
+Scaffold monorepo, pyproject.toml, ruff, mypy, pre-commit hooks, bandit
+Stand up MongoDB 7 in Podman Compose (single container — no Redis, no Celery)
+shared/db.py: Motor AsyncIOMotorClient with connection pooling and retry
+shared/logging.py: structlog config — JSON to MongoDB app_logs + colored Rich output to stdout
+MongoDB TTL indexes: app_logs (30d), sessions (15min), eligibility_checks (24h), task_queue (7d), langgraph_checkpoints (90d)
+MongoDB work queue: task_queue collection with atomic find_one_and_update — replaces Celery entirely
+Build API Gateway skeleton: FastAPI, JWT auth, Jinja2 template engine, /health
+Build base.html template with Optum design tokens (CSS variables), sidebar (Alpine.js), HTMX included
+Build Patient MCP Server (FastMCP + Beanie): patient_lookup, patient_create, patient_validate
+Unit tests using mongomock-motor (80%+ coverage target)
+CI: ruff, mypy, pytest, bandit, pip-audit
+Phase 2 — Core Domain Agents (Weeks 4-7)
+Build Drug, Prescriber, Sig, Orders MCP Servers — all with Beanie document models
+Integrate NLM RxNorm API for drug data; load into drugs collection
+Geospatial 2dsphere index on pharmacies collection
+Dashboard page: stat cards + orders table with HTMX polling
+Agent Activity page: SSE stream from MongoDB Change Streams
+Log Viewer page: HTMX filter controls + auto-refresh log feed
+Phase 3 — Payer Integrations (Weeks 8-11)
+Build Eligibility + Prior Auth + Pharmacy MCP Servers
+MongoDB work queue: task_queue workers claim PA jobs via atomic find_one_and_update — no Celery, no Redis broker
+MongoDB Change Streams notify Prior Auth workers of new tasks in real time
+eligibility_checks TTL index (24-hour auto-expiry — force re-check on stale results)
+PA kanban board in HTMX UI (drag-drop via Alpine.js + hx-post)
+MongoDB aggregation metrics endpoint — powers stats cards in dashboard
+Phase 4 — Orchestrator (Weeks 12-14)
+LangGraph StateGraph orchestrator: parallel fan-out to all 9 domain MCP servers (START → patient + drug + sig simultaneously)
+MongoDB Change Streams event bus: inbound eRx events → orchestrator → domain agents → result (replaces Redis Streams entirely)
+langgraph-checkpoint-mongodb: every workflow step checkpointed to langgraph_checkpoints (90d TTL); resume-on-restart for long-running PA workflows
+LangGraph interrupt_before=["supervisor_review"]: human-in-the-loop pause for PA/NP → supervising MD co-sign on Schedule II narcotics
+Audit log writes to MongoDB audit_log collection (insert-only, capped — HIPAA append-only trail)
+End-to-end integration tests: full eRx lifecycle with mongomock-motor
+Phase 5 — Polish & Hardening (Weeks 15-18)
+UI: Drug Interaction Alert feed, Order Detail panel, Prior Auth tracker
+structlog log viewer: full filter UI (level, service, time range, search)
+OWASP ZAP DAST scan; bandit SAST enforced in CI
+MongoDB index audit: ensure all query patterns have supporting indexes (use explain())
+Load testing with Locust: 500 concurrent eRx events
+PHI encryption verification: all PII fields encrypted at rest before MongoDB write
+
+SECTION 8 — OPEN QUESTIONS & DECISIONS
+Decision
+Recommendation
+MongoDB Hosting
+Start with single container (Podman). For production: MongoDB Atlas (managed) or self-hosted replica set. Decision needed before Phase 4. Atlas free tier works for development.
+MongoDB Auth
+Enable authentication from day one. SCRAM-SHA-256. One database user per domain service with read/write only on its own collection. Principle of least privilege.
+Work Queue Throughput
+MongoDB find_one_and_update atomic claim is ~2-5ms per task. Fully sufficient for eRx workflows (PA submissions are seconds-to-minutes, not microseconds). Monitor task_queue depth via MongoDB aggregation. If > 10k tasks/hour, revisit.
+LangGraph Checkpoints
+langgraph_checkpoints TTL set to 90 days. PA workflows can stall at payer review for days checkpointing survives restarts. Adjust TTL based on payer SLA. Use MongoDB TTL index, not application-level cleanup.
+Tailwind: CDN vs CLI
+CDN Play CDN works perfectly for development and internal tools. For production, run the Tailwind CLI standalone binary in CI no Node.js needed. Generates optimized CSS bundle (~5KB vs 350KB CDN).
+Log Aggregation
+Local structlog + MongoDB is sufficient for Phase 1-4. When team grows, ship JSON log lines to a managed service (Papertrail, Logtail, Datadog Logs) structlog makes this a one-line processor change.
+HTMX vs SPA
+HTMX is the right call. Users are clinical/ops staff, not consumers. SSR is faster, more accessible, easier to secure. Adopt a SPA only for offline support or native mobile, neither applies here.
+eRx Standards
+NCPDP SCRIPT 10.6 vs FHIR MedicationRequest R4. Suggest: FHIR-first internally (maps to MongoDB documents naturally), NCPDP adapter for external pharmacy network calls.
+Recommended first commit: scaffold the monorepo, configure ruff/mypy/bandit, stand up MongoDB 7 in Podman Compose (single container, no Redis, no Celery), implement shared/db.py and shared/logging.py, create TTL indexes, build base.html with CSS tokens and Alpine.js sidebar, then build the Patient MCP Server as the template for all 9 domain agents.

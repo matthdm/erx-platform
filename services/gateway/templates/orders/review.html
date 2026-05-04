@@ -1,90 +1,114 @@
 {% extends "base.html" %}
-
-{% block title %}Review Order {{ order.order_id[:12] }} — eRx Platform{% endblock %}
+{% block title %}Review Order {{ order.order_id[:8] }} -- eRx Platform{% endblock %}
 {% block page_title %}Supervisor Review{% endblock %}
+{% block page_sub %}Order {{ order.order_id[:8] }}{% endblock %}
 
 {% block content %}
-<!-- Order summary -->
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-header">Order Summary</div>
-  <div class="card-body">
-    <div class="grid-3">
-      <div><span style="font-size:12px;color:var(--color-muted);">Drug NDC</span><br><code>{{ order.drug_ndc }}</code></div>
-      <div><span style="font-size:12px;color:var(--color-muted);">Prescriber NPI</span><br><code>{{ order.prescriber_npi }}</code></div>
-      <div><span style="font-size:12px;color:var(--color-muted);">Patient State</span><br>{{ order.patient_state }}</div>
-      <div><span style="font-size:12px;color:var(--color-muted);">Days Supply</span><br>{{ order.days_supply }}</div>
-      <div><span style="font-size:12px;color:var(--color-muted);">Quantity</span><br>{{ order.quantity }}</div>
-      <div><span style="font-size:12px;color:var(--color-muted);">Status</span><br>{% set status = order.status %}{% include "partials/status_badge.html" %}</div>
+<!-- Clinical context -->
+<div class="panel" style="border-color:rgba(255,97,43,.3)">
+  <div class="ph" style="color:var(--orange)">
+    <span style="font-size:14px">!</span>
+    <span class="ph-title" style="color:var(--orange)">Clinical Context -- Review Before Deciding</span>
+    {% set status = order.status %}{% include "partials/status_badge.html" %}
+  </div>
+  <div class="ds">
+    <div class="dg2">
+      <div><div class="ds-key">Drug (NDC)</div><div class="ds-val mono">{{ order.drug_ndc or '--' }}</div></div>
+      <div><div class="ds-key">Drug Name</div><div class="ds-val">{{ (drug.brand_name or drug.generic_name) if drug else '--' }}</div></div>
+      <div><div class="ds-key">DEA Schedule</div><div class="ds-val">{{ drug.dea_schedule if drug else '--' }}</div></div>
+      <div><div class="ds-key">REMS Program</div><div class="ds-val">{{ 'Yes -- ' + drug.rems_program if (drug and drug.rems_required) else 'No' }}</div></div>
+      <div><div class="ds-key">Patient State</div><div class="ds-val">{{ order.patient_state or '--' }}</div></div>
+      <div><div class="ds-key">Days Supply / Qty</div><div class="ds-val">{{ order.days_supply }} days / {{ order.quantity }}</div></div>
     </div>
   </div>
-</div>
-
-<!-- Flags that triggered review -->
-{% if order.errors %}
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-header" style="color:var(--color-primary);">⚠ Flags Requiring Review</div>
-  <div class="card-body">
-    {% for err in order.errors %}
-    <div class="alert alert-warning" style="margin-bottom:8px;">{{ err }}</div>
+  {% if allergies %}
+  <div class="ds" style="background:var(--red-lt);border-top:1px solid rgba(229,57,53,.3)">
+    <div class="ds-key" style="color:var(--red);margin-bottom:6px">Patient Allergies</div>
+    {% for a in allergies %}
+    <div style="font-size:11px;font-weight:600;color:#f87171;margin-top:4px">
+      {{ a.allergen_name or 'Unknown' }} -- {{ a.severity or '--' }}
+    </div>
     {% endfor %}
   </div>
-</div>
-{% endif %}
-
-<!-- Agent reasoning (prescriber) -->
-{% if order.sop_flags %}
-<div class="card" style="margin-bottom:20px;">
-  <div class="card-header">SOP Flags</div>
-  <div class="card-body">
+  {% endif %}
+  {% if order.sop_flags %}
+  <div class="ds" style="border-top:1px solid var(--bg-border)">
+    <div class="ds-key" style="margin-bottom:8px">SOP Flags Triggered</div>
     {% for flag in order.sop_flags %}
-    <span class="badge badge-processing" style="margin-right:6px;margin-bottom:6px;">{{ flag.flag }}</span>
+    {% if flag is mapping %}
+      {% if 'code' in flag %}
+        {% set sev = flag.severity or '' %}
+        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;padding:6px 8px;background:rgba(255,97,43,.08);border-radius:4px;border-left:2px solid var(--orange)">
+          <span class="badge {% if sev == 'ESCALATE' %}b-error{% elif sev == 'WARN' %}b-warning{% else %}b-neutral{% endif %}" style="flex-shrink:0;margin-top:1px">{{ flag.code }}</span>
+          <span style="font-size:10px;color:var(--t2);line-height:1.4">{{ (flag.description or flag.rule or '') | truncate(160, true, '...') }}</span>
+        </div>
+      {% elif 'flag' in flag and flag.flag is mapping %}
+        {% set inner = flag.flag %}
+        {% set sev = inner.severity or '' %}
+        <div style="display:flex;align-items:flex-start;gap:8px;margin-bottom:6px;padding:6px 8px;background:rgba(255,97,43,.08);border-radius:4px;border-left:2px solid var(--orange)">
+          <span class="badge {% if sev == 'ESCALATE' %}b-error{% elif sev == 'WARN' %}b-warning{% else %}b-neutral{% endif %}" style="flex-shrink:0;margin-top:1px">{{ inner.code or '?' }}</span>
+          <span style="font-size:10px;color:var(--t2);line-height:1.4">{{ (inner.description or inner.rule or '') | truncate(160, true, '...') }}</span>
+        </div>
+      {% elif 'flag' in flag %}
+        <span class="badge b-warning" style="margin-right:6px;margin-bottom:4px">{{ flag.flag }}</span>
+      {% else %}
+        <span class="badge b-neutral" style="margin-right:6px;margin-bottom:4px">{{ flag | string | truncate(60) }}</span>
+      {% endif %}
+    {% else %}
+      <span class="badge b-warning" style="margin-right:6px;margin-bottom:4px">{{ flag }}</span>
+    {% endif %}
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Review errors -->
+{% if order.errors %}
+<div class="panel">
+  <div class="ph"><span class="ph-title" style="color:var(--amber)">Flags Requiring Review</span></div>
+  <div style="padding:12px 15px;display:flex;flex-direction:column;gap:6px">
+    {% for err in order.errors %}
+    <div class="alert alert-warning" style="margin-bottom:0">{{ err }}</div>
     {% endfor %}
   </div>
 </div>
 {% endif %}
 
-<!-- Review form — plain form POST to session-protected UI endpoint -->
-<div class="card">
-  <div class="card-header">Your Decision</div>
-  <div class="card-body">
-    <form
-      method="POST"
-      action="/orders/{{ order.order_id }}/review"
-      x-data="{ decision: 'APPROVED' }">
-
+<!-- Decision form -->
+<div class="panel">
+  <div class="ph"><span class="ph-title">Your Decision</span></div>
+  <div style="padding:16px">
+    <form method="POST" action="/orders/{{ order.order_id }}/review"
+          x-data="{ decision: 'APPROVED' }" style="display:flex;flex-direction:column;gap:14px">
       <div class="form-group">
-        <label class="form-label">Decision</label>
-        <div style="display:flex;gap:12px;flex-wrap:wrap;">
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+        <div class="form-label">Decision</div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:4px">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
             <input type="radio" name="decision" value="APPROVED" x-model="decision" checked>
-            <span class="btn btn-success btn-sm">✓ Approve</span>
+            <span class="btn btn-success btn-sm">Approve</span>
           </label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
             <input type="radio" name="decision" value="REJECTED" x-model="decision">
-            <span class="btn btn-danger btn-sm">✗ Reject</span>
+            <span class="btn btn-danger btn-sm">Reject</span>
           </label>
-          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer">
             <input type="radio" name="decision" value="OVERRIDDEN" x-model="decision">
-            <span class="btn btn-outline btn-sm">⚡ Override</span>
+            <span class="btn btn-outline btn-sm">Override</span>
           </label>
         </div>
       </div>
-
       <div class="form-group" x-show="decision === 'OVERRIDDEN'" x-cloak>
-        <label class="form-label">Override Notes <span style="color:var(--color-primary);">*</span></label>
-        <textarea name="override_notes" class="form-control" placeholder="Clinical justification for override…" rows="4"></textarea>
+        <div class="form-label">Override Notes <span style="color:var(--orange)">*</span></div>
+        <textarea name="override_notes" class="form-control" placeholder="Clinical justification for override" rows="4"></textarea>
       </div>
-
       <div class="form-group">
-        <label class="form-label">Reviewer Notes</label>
-        <textarea name="reviewer_notes" class="form-control" placeholder="Optional notes for the audit record…" rows="3"></textarea>
+        <div class="form-label">Reviewer Notes</div>
+        <textarea name="reviewer_notes" class="form-control" placeholder="Optional notes for the audit record" rows="3"></textarea>
       </div>
-
-      <div style="display:flex;gap:12px;margin-top:8px;">
+      <div style="display:flex;gap:10px">
         <button type="submit" class="btn btn-primary">Submit Decision</button>
-        <a href="/orders/{{ order.order_id }}" class="btn btn-outline">Cancel</a>
+        <a href="/orders/{{ order.order_id }}" class="btn btn-ghost">Cancel</a>
       </div>
-
     </form>
   </div>
 </div>

@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{padding:6px 13px;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;border:none;font-family:inherit;transition:all .16s cubic-bezier(.4,0,.2,1)}
+.btn-sm{padding:4px 9px;font-size:10px}
+.btn-primary{background:#FF612B;color:#fff}
+.btn-ghost{background:#202840;color:#8B95B5}
+.btn-outline{background:transparent;color:#1974D2;border:1px solid rgba(25,116,210,.4)}
+.btn-danger{background:rgba(229,57,53,.12);color:#E53935;border:1px solid rgba(229,57,53,.3)}
+.group-label{font-size:8.5px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--erx-t3)}
+.state-label{font-size:9px;color:var(--erx-t4);font-family:monospace}
+</style></head><body>
+
+<div class="group-label">Button Variants</div>
+<div class="row">
+  <button class="btn btn-primary">+ New eRx</button>
+  <button class="btn btn-ghost">Export</button>
+  <button class="btn btn-outline">Approve</button>
+  <button class="btn btn-danger">Appeal</button>
+</div>
+
+<div class="group-label">Small Buttons</div>
+<div class="row">
+  <button class="btn btn-primary btn-sm">+ New PA</button>
+  <button class="btn btn-ghost btn-sm">View All</button>
+  <button class="btn btn-outline btn-sm">Notify Supervisor</button>
+  <button class="btn btn-danger btn-sm">Reject</button>
+</div>
+
+<div class="group-label">Hover / Active States</div>
+<div class="row">
+  <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+    <button class="btn btn-primary" style="background:#FF612B">Primary default</button>
+    <button class="btn btn-primary" style="background:#E5511F">Primary hover →</button>
+    <div class="state-label">--erx-orange → --erx-orange-dk</div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:4px;align-items:flex-start">
+    <button class="btn btn-ghost" style="background:#202840;color:#8B95B5">Ghost default</button>
+    <button class="btn btn-ghost" style="background:#26304D;color:#F1F3FA">Ghost hover →</button>
+    <div class="state-label">bg-hover → bg-active</div>
+  </div>
+</div>
+</body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<link rel="stylesheet" href="../colors_and_type.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--erx-bg-base);font-family:var(--erx-font-sans);padding:16px;display:flex;flex-direction:column;gap:8px}
+.block{background:#0d1117;border:1px solid var(--erx-bg-border);border-radius:var(--erx-r2);padding:12px 14px;font-family:var(--erx-font-mono)}
+.log-row{display:flex;gap:8px;padding:3px 0;font-size:10px;align-items:flex-start}
+.log-time{color:#505878;width:58px;flex-shrink:0}
+.log-lvl{flex-shrink:0;font-weight:700;width:44px}
+.log-lvl.info{color:#1974D2}.log-lvl.warn{color:#F59E0B}.log-lvl.error{color:#E53935}
+.log-svc{color:#007B8A;flex-shrink:0;width:110px}
+.log-msg{color:#8B95B5;flex:1}
+.label-row{display:flex;align-items:center;gap:10px;padding:6px 10px;background:var(--erx-bg-card);border-radius:var(--erx-r1);border:1px solid var(--erx-bg-border)}
+.tag{font-family:var(--erx-font-mono);font-size:9px;background:rgba(0,123,138,.12);color:#007B8A;padding:1px 6px;border-radius:3px;border:1px solid rgba(0,123,138,.3);letter-spacing:.02em;font-weight:700}
+.mono-label{font-size:8.5px;color:var(--erx-t4);font-family:var(--erx-font-mono)}
+</style></head><body>
+
+<div class="label-row">
+  <span class="tag">eligibility</span>
+  <span class="tag">prior-auth</span>
+  <span class="tag">pharmacy</span>
+  <span class="tag">mcp-drug</span>
+  <span class="mono-label">MCP agent tags — monospace teal pill</span>
+</div>
+
+<div class="block">
+  <div class="log-row">
+    <span class="log-time">09:41:22</span>
+    <span class="log-lvl info">INFO</span>
+    <span class="log-svc">eligibility</span>
+    <span class="log-msg">check payer=aetna status=covered duration_ms=142 order_id=RX-00481</span>
+  </div>
+  <div class="log-row">
+    <span class="log-time">09:41:20</span>
+    <span class="log-lvl error">ERROR</span>
+    <span class="log-svc">mcp-drug</span>
+    <span class="log-msg">interaction severity=MAJOR drug_a=warfarin drug_b=atorvastatin order_id=RX-00484</span>
+  </div>
+  <div class="log-row">
+    <span class="log-time">09:41:18</span>
+    <span class="log-lvl warn">WARN</span>
+    <span class="log-svc">eligibility</span>
+    <span class="log-msg">pbm_slow payer=express_scripts duration_ms=1820 threshold=800 retry=1</span>
+  </div>
+  <div class="log-row">
+    <span class="log-time">09:41:16</span>
+    <span class="log-lvl info">INFO</span>
+    <span class="log-svc">mcp-prior-auth</span>
+    <span class="log-msg">submit_pa order_id=RX-00483 pa_id=29481 payer=aetna status=submitted</span>
+  </div>
+  <div class="log-row" style="margin-top:4px;padding-top:4px;border-top:1px solid rgba(255,255,255,.04)">
+    <span style="font-size:9px;color:#007B8A;font-family:monospace">RX-00482</span>
+    <span style="font-size:9px;color:#505878;margin-left:8px">· mono order IDs always prefixed RX-NNNNN</span>
+  </div>
+</div>
+
+<div style="display:flex;gap:8px;flex-wrap:wrap;padding:8px 0">
+  <div style="font-size:10px;color:#abd6fb;font-family:monospace">abd6fb <span style="color:#c792ea">keyword</span> <span style="color:#82aaff">function</span> <span style="color:#c3e88d">string</span> <span style="color:#f78c6c">number</span> <span style="color:#546e7a;font-style:italic"># comment</span></div>
+</div>
+</body></html>

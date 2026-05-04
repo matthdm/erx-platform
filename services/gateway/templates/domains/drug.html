@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Drug & Interactions — eRx Platform{% endblock %}
+{% block page_title %}Drug Registry{% endblock %}
+{% block page_sub %}{{ drugs | length }} drugs{% endblock %}
+
+{% block content %}
+<div class="panel">
+  <div class="ph">
+    <span class="ph-title">Drug Formulary</span>
+    <div class="ph-actions">
+      <form method="GET" action="/drugs" style="display:flex;gap:6px">
+        <input name="q" value="{{ q or '' }}" class="finp" placeholder="Search NDC or name…" style="width:220px">
+        <button type="submit" class="btn btn-ghost btn-sm">Search</button>
+      </form>
+    </div>
+  </div>
+  <table class="tbl">
+    <thead>
+      <tr><th>NDC</th><th>Brand Name</th><th>Generic Name</th><th>DEA Schedule</th><th>REMS</th></tr>
+    </thead>
+    <tbody>
+      {% for d in drugs %}
+      <tr>
+        <td class="mono">{{ d.ndc or '—' }}</td>
+        <td style="font-weight:600">{{ d.brand_name or '—' }}</td>
+        <td>{{ d.generic_name or '—' }}</td>
+        <td>
+          {% if d.dea_schedule %}
+          <span class="badge {% if d.dea_schedule in ['CII','CIII'] %}b-error{% else %}b-warning{% endif %}">{{ d.dea_schedule }}</span>
+          {% else %}
+          <span style="color:var(--t3)">—</span>
+          {% endif %}
+        </td>
+        <td>
+          {% if d.rems_required %}<span class="badge b-orange">REMS</span>{% else %}<span style="color:var(--t3)">No</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5" style="text-align:center;padding:32px;color:var(--t3)">No drugs found.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}
