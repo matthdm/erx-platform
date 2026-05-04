@@ -26,29 +26,29 @@ from motor.motor_asyncio import AsyncIOMotorClient
 COLLECTION_INDEXES: dict[str, list] = {
     "patients": [
         [("name.last", 1), ("dob", 1)],
-        [("mbi", 1)],
         [("insurance.member_id", 1), ("insurance.payer_id", 1)],
         [("state_of_residence", 1)],
     ],
     "providers": [
-        [("npi", 1)],
-        [("organization_name", 1)],
+        [("org_name", 1)],
+        [("taxonomy_code", 1)],
+        [("oig_status", 1)],
+        [("practice_states", 1)],
     ],
     "prescribers": [
-        [("npi", 1)],
         [("dea_registrations.dea_number", 1)],
-        [("state_licenses.state", 1), ("state_licenses.license_type", 1)],
+        [("dea_registrations.state", 1), ("dea_registrations.status", 1)],
+        [("state_licenses.state", 1), ("state_licenses.status", 1)],
         [("oig_status", 1)],
     ],
     "drugs": [
-        [("ndc", 1)],
         [("rxcui", 1)],
+        [("gpi", 1)],
         [("dea_schedule", 1)],
         [("rems_required", 1)],
     ],
     "sigs": [
         [("order_id", 1)],
-        [("route_code", 1), ("dose_form_code", 1)],
     ],
     "orders": [
         [("patient_id", 1), ("status", 1), ("created_at", -1)],
@@ -58,7 +58,6 @@ COLLECTION_INDEXES: dict[str, list] = {
         [("status", 1), ("created_at", -1)],
     ],
     "pharmacies": [
-        [("ncpdp_id", 1)],
         [("npi", 1)],
         [("pharmacy_type", 1), ("surescripts_active", 1)],
         [("state_licensed_in", 1)],
@@ -78,7 +77,6 @@ COLLECTION_INDEXES: dict[str, list] = {
     "state_sop_modules": [
         [("state_code", 1), ("domain", 1)],
         [("state_code", 1), ("applies_to", 1)],
-        [("rule_code", 1)],
         [("scope", 1), ("domain", 1)],
         [("status", 1)],
     ],
@@ -92,18 +90,54 @@ COLLECTION_INDEXES: dict[str, list] = {
     ],
 }
 
-UNIQUE_INDEXES: dict[str, list] = {
-    "patients":          [("mbi", 1)],
-    "providers":         [("npi", 1)],
-    "prescribers":       [("npi", 1)],
-    "drugs":             [("ndc", 1)],
-    "pharmacies":        [("ncpdp_id", 1)],
-    "state_sop_modules": [("rule_code", 1)],
+UNIQUE_INDEXES: dict[str, dict] = {
+    "patients": {
+        "keys": [("mbi", 1)],
+        "partialFilterExpression": {"mbi": {"$type": "string"}},
+    },
+    "providers": {"keys": [("npi", 1)]},
+    "prescribers": {"keys": [("npi", 1)]},
+    "drugs": {"keys": [("ndc", 1)]},
+    "orders": {
+        "keys": [("message_id", 1)],
+        "partialFilterExpression": {"message_id": {"$type": "string"}},
+    },
+    "pharmacies": {"keys": [("ncpdp_id", 1)]},
+    "state_sop_modules": {"keys": [("rule_code", 1)]},
 }
 
 GEOSPATIAL_INDEXES: dict[str, str] = {
     "pharmacies": "location",
 }
+
+
+def index_name(index_spec: list[tuple[str, int | str]]) -> str:
+    return "_".join(f"{field}_{direction}" for field, direction in index_spec)
+
+
+async def ensure_index(col, index_spec: list[tuple[str, int | str]], **options) -> None:
+    """
+    Create an index, replacing an existing same-name index if options changed.
+
+    This handles local databases initialized before partial unique filters were
+    added for nullable fields such as patients.mbi and orders.message_id.
+    """
+    name = options.pop("name", index_name(index_spec))
+    existing = None
+    async for current in col.list_indexes():
+        if current["name"] == name:
+            existing = current
+            break
+
+    if existing is not None:
+        expected_unique = options.get("unique")
+        expected_partial = options.get("partialFilterExpression")
+        unique_matches = expected_unique is None or existing.get("unique") == expected_unique
+        partial_matches = existing.get("partialFilterExpression") == expected_partial
+        if not unique_matches or not partial_matches:
+            await col.drop_index(name)
+
+    await col.create_index(index_spec, name=name, **options)
 
 
 async def init_all(uri: str, db_name: str) -> bool:
@@ -119,15 +153,23 @@ async def init_all(uri: str, db_name: str) -> bool:
             col = db[collection_name]
 
             for index_spec in indexes:
-                await col.create_index(index_spec)
+                await ensure_index(col, index_spec)
 
             unique_spec = UNIQUE_INDEXES.get(collection_name)
             if unique_spec:
-                await col.create_index([unique_spec], unique=True, sparse=True)
+                index_options = {
+                    key: value for key, value in unique_spec.items() if key != "keys"
+                }
+                await ensure_index(
+                    col,
+                    unique_spec["keys"],
+                    unique=True,
+                    **index_options,
+                )
 
             geo_field = GEOSPATIAL_INDEXES.get(collection_name)
             if geo_field:
-                await col.create_index([(geo_field, "2dsphere")])
+                await ensure_index(col, [(geo_field, "2dsphere")])
 
             print(f"  OK  {collection_name}")
 

@@ -1,0 +1,23 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(pip install *)",
+      "Bash(pytest *)",
+      "Bash(python *)",
+      "Bash(pip show *)",
+      "Bash(docker --version)",
+      "Bash(podman --version)",
+      "Bash(docker info *)",
+      "Bash(docker compose *)",
+      "Bash(docker context *)",
+      "Bash(docker exec erx-mongodb *)",
+      "Bash(docker build *)",
+      "Bash(docker stop erx-mongodb *)",
+      "Bash(docker rm erx-mongodb *)",
+      "Bash(docker run *)",
+      "Bash(docker exec *)",
+      "Bash(grep -v \"^$\")",
+      "Bash(curl *)"
+    ]
+  }
+}

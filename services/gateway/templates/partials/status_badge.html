@@ -1,0 +1,10 @@
+{% set status_map = {
+  "APPROVED":      "approved",
+  "DENIED":        "denied",
+  "PENDING":       "pending",
+  "PROCESSING":    "processing",
+  "PENDING_HUMAN": "human",
+  "ERROR":         "error",
+  "REVIEWING":     "processing",
+} %}
+<span class="badge badge-{{ status_map.get(status, 'default') }}">{{ status or "—" }}</span>

@@ -1,5 +1,5 @@
 """
-eRx Platform — domain data seed orchestrator.
+eRx Platform - domain data seed orchestrator.
 
 Seeds the 9 core domain collections + SOPs that represent a realistic
 production-like environment for local development and integration testing.
@@ -18,7 +18,7 @@ Seeding order respects foreign-key dependencies:
     7. sigs          (one per order)
     8. eligibility   (one per order)
     9. prior_auths   (subset of PA-requiring orders)
-   10. state_sop_modules  (erx_sop_seed — upsert-safe, run any time)
+   10. state_sop_modules  (erx_sop_seed - upsert-safe, run any time)
 
 For pipeline failure-scenario testing, run separately:
     python db/scenarios/seed_edge_cases.py
@@ -36,6 +36,7 @@ from pathlib import Path
 SEED_DIR = Path(__file__).parent / "seed-data"
 sys.path.insert(0, str(SEED_DIR))
 
+from bson import ObjectId  # noqa: E402
 from motor.motor_asyncio import AsyncIOMotorClient  # noqa: E402
 
 
@@ -58,14 +59,31 @@ UPSERT_SEEDS = [
 ]
 
 
+def to_bson(value):
+    """Convert Extended JSON helpers in seed files into BSON-native values."""
+    if isinstance(value, dict):
+        if set(value) == {"$oid"}:
+            return ObjectId(value["$oid"])
+        return {key: to_bson(inner_value) for key, inner_value in value.items()}
+    if isinstance(value, list):
+        return [to_bson(item) for item in value]
+    return value
+
+
 async def bulk_insert(db, collection_name: str, documents: list[dict], drop: bool) -> int:
     col = db[collection_name]
     if drop:
         await col.drop()
     if not documents:
         return 0
-    result = await col.insert_many(documents, ordered=False)
-    return len(result.inserted_ids)
+    converted_documents = [to_bson(document) for document in documents]
+    if drop:
+        result = await col.insert_many(converted_documents, ordered=False)
+        return len(result.inserted_ids)
+
+    for document in converted_documents:
+        await col.replace_one({"_id": document["_id"]}, document, upsert=True)
+    return len(converted_documents)
 
 
 async def main(uri: str, db_name: str, drop: bool) -> None:
@@ -73,18 +91,18 @@ async def main(uri: str, db_name: str, drop: bool) -> None:
     db = client[db_name]
 
     print(f"\n{'=' * 60}")
-    print(f"  eRx Platform Seed  →  {uri}  /  {db_name}")
+    print(f"  eRx Platform Seed  ->  {uri}  /  {db_name}")
     print(f"  drop={drop}")
     print(f"{'=' * 60}\n")
 
-    # ── 1. Bulk-insert domain seed modules ──────────────────────────
+    # 1. Bulk-insert domain seed modules
     for module_name, collection, data_attr in BULK_SEED_ORDER:
         mod = importlib.import_module(module_name)
         documents = getattr(mod, data_attr)
         count = await bulk_insert(db, collection, documents, drop)
-        print(f"  ✓  {collection:<25}  {count:>4} documents")
+        print(f"  OK  {collection:<25}  {count:>4} documents")
 
-    # ── 2. SOP upserts ───────────────────────────────────────────────
+    # 2. SOP upserts
     for module_name in UPSERT_SEEDS:
         mod = importlib.import_module(module_name)
         original_url = getattr(mod, "MONGODB_URL", None)
@@ -94,7 +112,7 @@ async def main(uri: str, db_name: str, drop: bool) -> None:
         if original_db is not None:
             mod.DB_NAME = db_name
         await mod.seed()
-        print(f"  ✓  {'state_sop_modules':<25}  upserted")
+        print(f"  OK  {'state_sop_modules':<25}  upserted")
         if original_url is not None:
             mod.MONGODB_URL = original_url
         if original_db is not None:

@@ -1,0 +1,24 @@
+{% for domain, data in agent_confidences.items() %}
+<div class="agent-card">
+  <div class="agent-card-header">
+    <span>{{ domain | title }}</span>
+    <span style="font-size:12px;font-weight:400;color:var(--color-muted);">
+      Confidence: {{ "%.0f%%"|format(data * 100) if data is number else data }}
+    </span>
+  </div>
+  <div class="agent-card-body">
+    {% set conf_pct = (data * 100) | int if data is number else 0 %}
+    <div class="progress" style="margin-bottom:8px;">
+      <div class="progress-bar" style="width:{{ conf_pct }}%;{% if conf_pct < 60 %}background:var(--color-danger);{% elif conf_pct < 80 %}background:var(--color-warning);{% endif %}"></div>
+    </div>
+    {% set domain_flags = sop_flags | selectattr("domain", "equalto", domain) | list %}
+    {% if domain_flags %}
+    <div style="margin-bottom:8px;">
+      {% for f in domain_flags %}
+      <span class="badge badge-{{ 'error' if 'HARD_STOP' in f.flag else 'processing' }}" style="margin-right:4px;">{{ f.flag }}</span>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endfor %}

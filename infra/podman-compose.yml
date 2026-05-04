@@ -25,7 +25,9 @@ version: "3.9"
 x-agent-defaults: &agent-defaults
   image: erx-platform:latest
   restart: unless-stopped
-  env_file: ../.env
+  env_file:
+    - ../.env
+    - compose.env
   depends_on:
     mongodb:
       condition: service_healthy
@@ -49,23 +51,34 @@ services:
     image: mongo:7
     container_name: erx-mongodb
     restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_ROOT_USER:-admin}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:-changeme}
-      MONGO_INITDB_DATABASE: ${DB_NAME:-erx_platform}
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
     volumes:
       - mongo-data:/data/db
-      - ./mongo/init.js:/docker-entrypoint-initdb.d/init.js:ro
     ports:
       - "27017:27017"         # expose for local tooling (mongosh, Compass)
     networks:
       - erx-internal
     healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch(e) { db.adminCommand('ping').ok }"]
       interval: 10s
       timeout: 5s
-      retries: 5
-      start_period: 20s
+      retries: 10
+      start_period: 30s
+
+  # One-shot: initialise the replica set if not already done
+  mongo-rs-init:
+    image: mongo:7
+    container_name: erx-mongo-rs-init
+    restart: "no"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - erx-internal
+    command: >
+      mongosh --host mongodb:27017 --quiet --eval
+      "try { rs.status(); print('RS already initialised') }
+       catch(e) { rs.initiate({_id:'rs0', members:[{_id:0,host:'mongodb:27017'}]}); print('RS initiated') }"
 
   nginx:
     image: nginx:1.27-alpine
@@ -95,7 +108,7 @@ services:
       PORT: 8000
       SERVICE_NAME: gateway
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/health"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -203,15 +216,48 @@ services:
       PORT: 8109
       SERVICE_NAME: mcp-prior-auth
 
+  # ── Database init (one-shot: create collections + seed data) ────────────────
+
+  db-init:
+    <<: *agent-defaults
+    container_name: erx-db-init
+    command: >
+      sh -c "python db/setup/init_collections.py --uri mongodb://mongodb:27017 &&
+             python db/run_seed.py --uri mongodb://mongodb:27017 &&
+             echo 'DB init complete'"
+    restart: "no"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      mongo-rs-init:
+        condition: service_completed_successfully
+
+  # ── Order Simulator ─────────────────────────────────────────────────────────
+
+  order-simulator:
+    <<: *agent-defaults
+    container_name: erx-order-simulator
+    command: python -m db.simulate.order_simulator
+    environment:
+      SERVICE_NAME: order-simulator
+      SIMULATION_INTERVAL_MIN: "5"
+      SIMULATION_INTERVAL_MAX: "30"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      db-init:
+        condition: service_completed_successfully
+
 # ── Networks ──────────────────────────────────────────────────────────────────
 networks:
   erx-internal:
     driver: bridge
-    internal: true          # no external internet access for internal services
+    # internal: true disabled — orchestrator/planner need outbound access for Anthropic API
   erx-external:
     driver: bridge          # nginx only
 
 # ── Volumes ───────────────────────────────────────────────────────────────────
 volumes:
   mongo-data:
-    driver: local
+    external: true
+    name: erx-platform_mongo-data

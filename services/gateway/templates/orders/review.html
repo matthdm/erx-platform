@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}Review Order {{ order.order_id[:12] }} — eRx Platform{% endblock %}
+{% block page_title %}Supervisor Review{% endblock %}
+
+{% block content %}
+<!-- Order summary -->
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">Order Summary</div>
+  <div class="card-body">
+    <div class="grid-3">
+      <div><span style="font-size:12px;color:var(--color-muted);">Drug NDC</span><br><code>{{ order.drug_ndc }}</code></div>
+      <div><span style="font-size:12px;color:var(--color-muted);">Prescriber NPI</span><br><code>{{ order.prescriber_npi }}</code></div>
+      <div><span style="font-size:12px;color:var(--color-muted);">Patient State</span><br>{{ order.patient_state }}</div>
+      <div><span style="font-size:12px;color:var(--color-muted);">Days Supply</span><br>{{ order.days_supply }}</div>
+      <div><span style="font-size:12px;color:var(--color-muted);">Quantity</span><br>{{ order.quantity }}</div>
+      <div><span style="font-size:12px;color:var(--color-muted);">Status</span><br>{% set status = order.status %}{% include "partials/status_badge.html" %}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Flags that triggered review -->
+{% if order.errors %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header" style="color:var(--color-primary);">⚠ Flags Requiring Review</div>
+  <div class="card-body">
+    {% for err in order.errors %}
+    <div class="alert alert-warning" style="margin-bottom:8px;">{{ err }}</div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Agent reasoning (prescriber) -->
+{% if order.sop_flags %}
+<div class="card" style="margin-bottom:20px;">
+  <div class="card-header">SOP Flags</div>
+  <div class="card-body">
+    {% for flag in order.sop_flags %}
+    <span class="badge badge-processing" style="margin-right:6px;margin-bottom:6px;">{{ flag.flag }}</span>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Review form — plain form POST to session-protected UI endpoint -->
+<div class="card">
+  <div class="card-header">Your Decision</div>
+  <div class="card-body">
+    <form
+      method="POST"
+      action="/orders/{{ order.order_id }}/review"
+      x-data="{ decision: 'APPROVED' }">
+
+      <div class="form-group">
+        <label class="form-label">Decision</label>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="decision" value="APPROVED" x-model="decision" checked>
+            <span class="btn btn-success btn-sm">✓ Approve</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="decision" value="REJECTED" x-model="decision">
+            <span class="btn btn-danger btn-sm">✗ Reject</span>
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="radio" name="decision" value="OVERRIDDEN" x-model="decision">
+            <span class="btn btn-outline btn-sm">⚡ Override</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="form-group" x-show="decision === 'OVERRIDDEN'" x-cloak>
+        <label class="form-label">Override Notes <span style="color:var(--color-primary);">*</span></label>
+        <textarea name="override_notes" class="form-control" placeholder="Clinical justification for override…" rows="4"></textarea>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Reviewer Notes</label>
+        <textarea name="reviewer_notes" class="form-control" placeholder="Optional notes for the audit record…" rows="3"></textarea>
+      </div>
+
+      <div style="display:flex;gap:12px;margin-top:8px;">
+        <button type="submit" class="btn btn-primary">Submit Decision</button>
+        <a href="/orders/{{ order.order_id }}" class="btn btn-outline">Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Order {{ order.order_id[:12] }} — eRx Platform{% endblock %}
+{% block page_title %}Order Detail{% endblock %}
+
+{% block content %}
+{% if order.status == "PENDING_HUMAN" %}
+<div class="review-required-banner">
+  <div>
+    <strong style="color:var(--color-primary);">⚠ Human Review Required</strong>
+    <p style="font-size:13px;margin-top:4px;color:var(--color-text);">This order requires supervisor approval before it can proceed.</p>
+  </div>
+  <a href="/orders/{{ order.order_id }}/review" class="btn btn-primary">Start Review →</a>
+</div>
+{% endif %}
+
+<div class="grid-2" style="margin-bottom:20px;">
+
+  <!-- Left: Order fields -->
+  <div class="card">
+    <div class="card-header">Order Information</div>
+    <div class="card-body">
+      <table>
+        <tbody>
+          <tr><td style="font-weight:500;width:140px;">Order ID</td><td><code style="font-size:11px;">{{ order.order_id }}</code></td></tr>
+          <tr><td style="font-weight:500;">Status</td><td>{% set status = order.status %}{% include "partials/status_badge.html" %}</td></tr>
+          <tr><td style="font-weight:500;">Drug NDC</td><td><code>{{ order.drug_ndc }}</code></td></tr>
+          <tr><td style="font-weight:500;">Patient ID</td><td><code style="font-size:12px;">{{ order.patient_id }}</code></td></tr>
+          <tr><td style="font-weight:500;">Prescriber NPI</td><td><code>{{ order.prescriber_npi }}</code></td></tr>
+          <tr><td style="font-weight:500;">Provider NPI</td><td><code>{{ order.provider_npi or '—' }}</code></td></tr>
+          <tr><td style="font-weight:500;">Pharmacy NCPDP</td><td><code>{{ order.pharmacy_ncpdp_id }}</code></td></tr>
+          <tr><td style="font-weight:500;">Patient State</td><td>{{ order.patient_state }}</td></tr>
+          <tr><td style="font-weight:500;">Days Supply</td><td>{{ order.days_supply }}</td></tr>
+          <tr><td style="font-weight:500;">Quantity</td><td>{{ order.quantity }}</td></tr>
+          <tr><td style="font-weight:500;">Refills</td><td>{{ order.refills_requested }}</td></tr>
+          <tr><td style="font-weight:500;">Created</td><td style="font-size:12px;">{{ order.created_at[:19].replace('T',' ') if order.created_at else '—' }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Right: Agent decisions + Status -->
+  <div>
+    <!-- Status banner -->
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-body" style="text-align:center;padding:24px;">
+        {% set status = order.status %}
+        {% include "partials/status_badge.html" %}
+        <p style="margin-top:8px;font-size:13px;color:var(--color-muted);">Orchestration: {{ order.orchestration_status or 'Not started' }}</p>
+        {% if order.errors and order.errors | length > 0 %}
+        <div style="margin-top:12px;text-align:left;">
+          {% for err in order.errors %}
+          <div class="hard-stop-banner" style="margin-bottom:4px;">{{ err }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Agent confidences -->
+    {% if order.agent_confidences %}
+    <div class="card">
+      <div class="card-header">Agent Decisions</div>
+      <div class="card-body">
+        {% set agent_confidences = order.agent_confidences %}
+        {% set sop_flags = order.sop_flags or [] %}
+        {% include "partials/agent_card.html" %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<!-- Audit trail -->
+<div class="card">
+  <div class="card-header">
+    <span>Audit Trail</span>
+    <span style="font-size:12px;font-weight:400;color:var(--color-muted);">{{ (order.audit_trail or []) | length }} events</span>
+  </div>
+  <div class="card-body">
+    {% set audit_trail = order.audit_trail or [] %}
+    {% include "partials/audit_trail.html" %}
+  </div>
+</div>
+
+<div style="margin-top:16px;">
+  <a href="/orders" class="btn btn-outline">← Back to Orders</a>
+</div>
+{% endblock %}

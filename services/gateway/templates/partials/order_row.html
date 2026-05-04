@@ -1,0 +1,24 @@
+{% for order in orders %}
+<tr class="{% if order.status == 'PENDING_HUMAN' %}requires-human{% endif %}">
+  <td><code style="font-size:11px;">{{ order.order_id[:16] }}…</code></td>
+  <td>{{ order.patient_id[:12] }}…</td>
+  <td><code style="font-size:12px;">{{ order.drug_ndc }}</code></td>
+  <td>{% set status = order.status %}{% include "partials/status_badge.html" %}</td>
+  <td>
+    {% if order.errors_count > 0 %}
+    <span class="badge badge-error">{{ order.errors_count }} error{{ 's' if order.errors_count != 1 }}</span>
+    {% else %}
+    <span style="color:var(--color-muted);">—</span>
+    {% endif %}
+  </td>
+  <td style="font-size:12px;color:var(--color-muted);">{{ order.created_at[:19].replace('T',' ') if order.created_at else '—' }}</td>
+  <td>
+    <a href="/orders/{{ order.order_id }}" class="btn btn-outline btn-sm">View</a>
+    {% if order.status == "PENDING_HUMAN" %}
+    <a href="/orders/{{ order.order_id }}/review" class="btn btn-primary btn-sm">Review</a>
+    {% endif %}
+  </td>
+</tr>
+{% else %}
+<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--color-muted);">No orders found.</td></tr>
+{% endfor %}

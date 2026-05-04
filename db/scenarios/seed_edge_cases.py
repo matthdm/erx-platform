@@ -774,16 +774,25 @@ async def seed(uri: str = MONGODB_URL, db_name: str = DB_NAME) -> None:
     client = AsyncIOMotorClient(uri)
     db = client[db_name]
 
-    def objectify(docs: list[dict]) -> list[dict]:
-        for doc in docs:
-            if "_id" in doc and isinstance(doc["_id"], dict) and "$oid" in doc["_id"]:
-                doc["_id"] = ObjectId(doc["_id"]["$oid"])
-        return docs
+    def objectify(value):
+        if isinstance(value, dict):
+            if set(value) == {"$oid"}:
+                return ObjectId(value["$oid"])
+            return {key: objectify(inner_value) for key, inner_value in value.items()}
+        if isinstance(value, list):
+            return [objectify(item) for item in value]
+        return value
 
     for collection, docs in EDGE_CASES.items():
         if docs:
-            await db[collection].insert_many(objectify(docs), ordered=False)
-            print(f"  {collection}: {len(docs)} edge case records inserted")
+            converted_docs = objectify(docs)
+            for doc in converted_docs:
+                await db[collection].replace_one(
+                    {"_id": doc["_id"]},
+                    doc,
+                    upsert=True,
+                )
+            print(f"  {collection}: {len(docs)} edge case records upserted")
 
     print("\nEdge case seed complete - 17 failure scenarios loaded")
     print("  Query with: db.orders.find({'source_system': 'erx-platform-edge-cases'})")

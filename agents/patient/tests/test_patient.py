@@ -69,6 +69,18 @@ async def mock_db(monkeypatch):
 
     client = AsyncMongoMockClient()
     mock_database = client["erx_test"]
+    original_list_collection_names = mock_database.list_collection_names
+
+    async def list_collection_names_compat(*args, **kwargs):
+        kwargs.pop("authorizedCollections", None)
+        kwargs.pop("nameOnly", None)
+        return await original_list_collection_names(*args, **kwargs)
+
+    monkeypatch.setattr(
+        mock_database,
+        "list_collection_names",
+        list_collection_names_compat,
+    )
 
     monkeypatch.setattr(db_module, "_client", client)
     monkeypatch.setattr(db_module, "_db", mock_database)

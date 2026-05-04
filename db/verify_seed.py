@@ -1,5 +1,5 @@
 """
-eRx Platform — seed verification.
+eRx Platform - seed verification.
 
 Prints document counts for all 11 collections and cross-checks
 key foreign-key references to confirm the seed is consistent.
@@ -53,10 +53,10 @@ async def verify(uri: str, db_name: str) -> bool:
     db = client[db_name]
 
     print(f"\n{'=' * 52}")
-    print(f"  eRx Seed Verification  →  {db_name}")
+    print(f"  eRx Seed Verification  ->  {db_name}")
     print(f"{'=' * 52}\n")
 
-    # ── Document counts ──────────────────────────────────────────────────────
+    # Document counts
     print(f"  {'Collection':<26} {'Count':>6}  {'Status'}")
     print(f"  {'-' * 44}")
 
@@ -65,13 +65,13 @@ async def verify(uri: str, db_name: str) -> bool:
         count = await db[col].count_documents({})
         minimum = EXPECTED_MINIMUMS.get(col, 0)
         ok = count >= minimum
-        status = "OK" if ok else f"WARN — expected >= {minimum}"
+        status = "OK" if ok else f"WARN - expected >= {minimum}"
         if not ok:
             all_ok = False
         flag = "  " if ok else "! "
         print(f"{flag} {col:<26} {count:>6}  {status}")
 
-    # ── Cross-reference checks ───────────────────────────────────────────────
+    # Cross-reference checks
     print(f"\n  {'Cross-reference checks'}")
     print(f"  {'-' * 44}")
 
@@ -101,7 +101,7 @@ async def verify(uri: str, db_name: str) -> bool:
         count = await db[col].count_documents(query)
         print(f"   {label:<38} {count:>4}")
 
-    # ── SOP scope breakdown ──────────────────────────────────────────────────
+    # SOP scope breakdown
     print(f"\n  {'SOP rules by scope'}")
     print(f"  {'-' * 44}")
     for scope in ["FEDERAL", "STATE", "PAYER"]:

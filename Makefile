@@ -1,21 +1,25 @@
-# ── eRx Platform — developer commands ────────────────────────────────────────
-.PHONY: help build dev dev-down mongo mongo-down mongo-reset \
+# eRx Platform - developer commands
+.PHONY: help build dev dev-down down mongo mongo-down mongo-reset \
         init-db seed seed-edge seed-fresh verify-seed \
         lint fmt test test-cov \
+        logs logs-all \
         gen-keys install
+
+CONTAINER_ENGINE ?= docker
+COMPOSE ?= docker compose
 
 # Default target
 help:
 	@echo ""
-	@echo "  eRx Platform — available commands"
+	@echo "  eRx Platform - available commands"
 	@echo ""
-	@echo "  Local development (MongoDB only — run Python services directly)"
+	@echo "  Local development (MongoDB only - run Python services directly)"
 	@echo "    make mongo          Start MongoDB container (docker-compose.yml)"
 	@echo "    make mongo-down     Stop MongoDB"
 	@echo "    make mongo-reset    Wipe MongoDB data volume and restart"
 	@echo "    make shell-mongo    Open a mongosh session"
 	@echo ""
-	@echo "  Full stack (all 13 containers — requires: make build first)"
+	@echo "  Full stack (all 13 containers - requires: make build first)"
 	@echo "    make build          Build the shared Docker image"
 	@echo "    make dev            Start all 13 containers (detached)"
 	@echo "    make dev-down       Stop all containers"
@@ -39,49 +43,55 @@ help:
 	@echo "    make install        pip install -e .[dev]"
 	@echo ""
 
-# ── Local development — MongoDB only ─────────────────────────────────────────
+# Local development - MongoDB only
 # Run Python services directly on your machine (no Docker image needed).
 
 mongo:
-	podman-compose up -d
+	$(COMPOSE) up -d mongodb
 	@echo ""
 	@echo "  MongoDB started at mongodb://localhost:27017"
 	@echo "  Next: make init-db && make seed"
 	@echo ""
 
 mongo-down:
-	podman-compose down
+	$(COMPOSE) down
 
 mongo-reset:
-	podman-compose down -v
-	podman-compose up -d
+	$(COMPOSE) down -v
+	$(COMPOSE) up -d mongodb
 	@echo "  MongoDB data wiped and restarted."
 
 shell-mongo:
-	podman exec -it erx-mongodb mongosh "mongodb://localhost:27017/erx_platform"
+	$(CONTAINER_ENGINE) exec -it erx-mongodb mongosh "mongodb://localhost:27017/erx_platform"
 
-# ── Full stack — all 13 containers ───────────────────────────────────────────
+# Full stack - all 13 containers
 # Requires: make build first
 
 build:
-	podman build -t erx-platform:latest .
+	$(CONTAINER_ENGINE) build -t erx-platform:latest .
 
 dev:
-	podman-compose -f infra/podman-compose.yml up -d
+	$(COMPOSE) -f infra/podman-compose.yml up -d
 	@echo ""
 	@echo "  All services started. UI: http://localhost:8000"
 	@echo ""
 
 dev-down:
-	podman-compose -f infra/podman-compose.yml down
+	$(COMPOSE) -f infra/podman-compose.yml down
+
+down:
+	$(COMPOSE) -f infra/podman-compose.yml down
 
 logs:
-	podman-compose -f infra/podman-compose.yml logs -f
+	$(COMPOSE) -f infra/podman-compose.yml logs -f orchestrator gateway
+
+logs-all:
+	$(COMPOSE) -f infra/podman-compose.yml logs -f
 
 logs-%:
-	podman-compose -f infra/podman-compose.yml logs -f $*
+	$(COMPOSE) -f infra/podman-compose.yml logs -f $*
 
-# ── Database ──────────────────────────────────────────────────────────────────
+# Database
 
 init-db:
 	python db/setup/init_collections.py
@@ -100,7 +110,7 @@ seed-fresh:
 verify-seed:
 	python db/verify_seed.py
 
-# ── Quality ───────────────────────────────────────────────────────────────────
+# Quality
 
 lint:
 	ruff check .
@@ -119,7 +129,7 @@ test-cov:
 	       --cov-report=term-missing --cov-report=html
 	@echo "  Coverage report: htmlcov/index.html"
 
-# ── Setup ─────────────────────────────────────────────────────────────────────
+# Setup
 
 install:
 	pip install -e ".[dev]"

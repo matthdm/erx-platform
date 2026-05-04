@@ -1,0 +1,13 @@
+{% if audit_trail %}
+{% for entry in audit_trail | reverse %}
+<div class="audit-item">
+  <span class="audit-domain">{{ entry.domain }}</span>
+  <div style="flex:1;">
+    <span class="audit-action">{{ entry.action }} — {{ entry.outcome }}</span>
+  </div>
+  <span class="audit-time">{{ entry.timestamp[:19].replace('T',' ') if entry.timestamp else '' }}</span>
+</div>
+{% endfor %}
+{% else %}
+<p style="color:var(--color-muted);font-size:13px;">No audit trail entries yet.</p>
+{% endif %}

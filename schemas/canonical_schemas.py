@@ -167,7 +167,7 @@ class Patient(Document):
     NCPDP SCRIPT 2017071: Patient segment fields.
     """
     # ── Identity ───────────────────────────────────────────────────────
-    mbi:           Indexed(str, unique=True) | None = Field(None, pattern=r"^[1-9][AC-HJ-NP-RT-Y][AC-HJ-NP-RT-Y0-9]\d[AC-HJ-NP-RT-Y][AC-HJ-NP-RT-Y0-9]\d[AC-HJ-NP-RT-Y][AC-HJ-NP-RT-Y0-9]{2}\d$",
+    mbi:           str | None = Field(None, pattern=r"^[1-9][AC-HJ-NP-RT-Y][AC-HJ-NP-RT-Y0-9]\d[AC-HJ-NP-RT-Y][AC-HJ-NP-RT-Y0-9]\d[AC-HJ-NP-RT-Y][AC-HJ-NP-RT-Y0-9]{2}\d$",
                      description="Medicare Beneficiary Identifier — 11-char alphanumeric (CMS format)")
     ssn_encrypted: str | None = Field(None, description="Fernet-encrypted SSN — never stored plaintext")
     name:          PatientName
@@ -643,7 +643,7 @@ class Order(Document):
                          description="State where pharmacy dispenses — may differ from patient state")
 
     # ── Workflow state ────────────────────────────────────────────────
-    status:            Indexed(OrderStatus) = OrderStatus.RECEIVED
+    status:            Indexed(str) = OrderStatus.RECEIVED
     status_history:    list[StatusEvent]    = Field(default_factory=list)
     requires_pa:       bool = False
     pa_id:             str | None = Field(None, description="prior_auths._id reference")
@@ -887,7 +887,7 @@ class PriorAuth(Document):
     gold_card_state:    str | None = None  # AR | CO | LA | TX | WV | WY + 2025 additions
 
     # ── Status ────────────────────────────────────────────────────────
-    status:             Indexed(PAStatus) = PAStatus.PENDING
+    status:             Indexed(str) = PAStatus.PENDING
     status_history:     list[PAStatusEvent] = Field(default_factory=list)
     denial_reason:      str | None = None
     denial_code:        str | None = None
@@ -956,7 +956,7 @@ class StateSopModule(Document):
     Supervisor injection: get_rules_by_codes(rule_codes) lets the supervisor fetch and inject
     specific rules into sub-agent prompts at runtime for targeted scenario handling.
     """
-    state_code:     Indexed(str | None) = Field(None, min_length=2, max_length=2,
+    state_code:     str | None = Field(None, min_length=2, max_length=2,
                       description="Two-letter state code for STATE scope; None for FEDERAL/PAYER scope")
     scope:          str          = Field(default="FEDERAL",
                       description="FEDERAL | STATE | PAYER — controls when this rule is injected")

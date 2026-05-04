@@ -1,24 +1,3 @@
-# ── eRx Platform — local development infrastructure ──────────────────────────
-#
-# Starts ONLY MongoDB for local development.
-# Python services run directly on your machine.
-#
-# Data persists in the named volume `mongo-data` across restarts and
-# `podman-compose down`. Only wiped by `podman-compose down -v` (make mongo-reset).
-#
-# Usage:
-#   podman-compose up -d          # start MongoDB (no auth, localhost:27017)
-#   podman-compose down           # stop (data preserved in volume)
-#   podman-compose down -v        # stop + wipe all data
-#
-# Then:
-#   make init-db                  # create 11 collections + indexes
-#   make seed                     # load all domain data + SOP rules
-#   make seed-edge                # load 17 edge-case scenarios
-#   make verify-seed              # confirm counts and cross-refs
-
-version: "3.9"
-
 services:
   mongodb:
     image: mongo:7
@@ -26,18 +5,15 @@ services:
     restart: unless-stopped
     ports:
       - "27017:27017"
-    # No auth for local development — connection string: mongodb://localhost:27017
-    # Auth is enabled in infra/podman-compose.yml for full-stack / staging use.
     volumes:
       - mongo-data:/data/db
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 5s
-      timeout: 3s
-      retries: 10
+      interval: 10s
+      timeout: 5s
+      retries: 5
       start_period: 10s
 
 volumes:
-  # Named volume — persists across `down`. Wiped only by `down -v`.
   mongo-data:
     driver: local

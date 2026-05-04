@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}eRx Platform{% endblock %}</title>
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <script src="https://unpkg.com/htmx.org@2.0.3" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/alpinejs@3.14.1/dist/cdn.min.js" defer></script>
+</head>
+<body>
+
+{% if flash %}
+<div id="flash-zone" style="position:fixed;top:16px;right:16px;z-index:999;width:320px;">
+  <div class="alert alert-{{ flash.type }}">{{ flash.message }}</div>
+</div>
+<script>setTimeout(()=>{const z=document.getElementById('flash-zone');if(z)z.remove();},4000);</script>
+{% endif %}
+
+<div id="flash-oob"></div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar" x-data="{ collapsed: false }" :class="collapsed ? 'collapsed' : ''">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">Rx</div>
+      <span class="sidebar-title" x-show="!collapsed">eRx Platform</span>
+    </div>
+    <nav>
+      <a href="/orders" class="nav-link {% if active_page == 'orders' %}active{% endif %}">
+        <span class="nav-icon">📋</span>
+        <span x-show="!collapsed">Orders</span>
+      </a>
+      <a href="/orders?status=PENDING_HUMAN" class="nav-link {% if active_page == 'review' %}active{% endif %}">
+        <span class="nav-icon">🔍</span>
+        <span x-show="!collapsed">Review Queue</span>
+      </a>
+      <a href="/orders?status=APPROVED" class="nav-link">
+        <span class="nav-icon">✅</span>
+        <span x-show="!collapsed">Approved</span>
+      </a>
+      <a href="/orders?status=DENIED" class="nav-link">
+        <span class="nav-icon">❌</span>
+        <span x-show="!collapsed">Denied</span>
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-outline btn-sm" @click="collapsed = !collapsed" style="width:100%;justify-content:center;">
+        <span x-show="!collapsed">◀ Collapse</span>
+        <span x-show="collapsed">▶</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="main">
+    <!-- Topbar -->
+    <header class="topbar">
+      <span class="topbar-title">{% block page_title %}eRx Platform{% endblock %}</span>
+      <div class="topbar-actions">
+        {% if current_user %}
+        <span style="color:var(--color-muted);font-size:13px;">{{ current_user }}</span>
+        <a href="/logout" class="btn btn-outline btn-sm">Logout</a>
+        {% endif %}
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+</body>
+</html>

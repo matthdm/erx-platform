@@ -96,7 +96,7 @@ async def init_db(
     )
     _db = _client[name]
 
-    await init_beanie(database=_db, document_models=ALL_DOCUMENT_MODELS)  # type: ignore[arg-type]
+    await init_beanie(database=_db, document_models=ALL_DOCUMENT_MODELS, skip_indexes=True)  # type: ignore[arg-type]
     return _db
 
 
